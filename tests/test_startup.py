@@ -20,6 +20,7 @@ from ap_coder.gold import main as benchmark
 @pytest.fixture
 def prompt(tmp_path, monkeypatch):
     monkeypatch.setenv("AP_DATA_DIR", str(run.ROOT))
+    monkeypatch.setenv("AP_RESULTS_DB", str(tmp_path / "startup.sqlite"))
     monkeypatch.setattr(config, "ROOT", tmp_path)
     monkeypatch.setenv("OPENAI_API_KEY", "")
     monkeypatch.delenv("OPENAI_API_KEY")

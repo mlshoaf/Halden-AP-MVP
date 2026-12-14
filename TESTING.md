@@ -1,6 +1,6 @@
 # Test the MVP on a second computer
 
-The fastest acceptance path is phases 1, 2 and 4. Phase 3 exercises the full offline suite. Phase 5 checks the human interface and saved data. Phase 6 is optional and uses additional credits.
+For CSV and large JSON submissions, see [bulk tests](#test-csv-upload-and-bulk-json) after startup. The fastest acceptance path is phases 1, 2 and 4. Phase 3 exercises the full offline suite. Phase 5 checks the human interface and saved data. Phase 6 is optional and uses additional credits.
 
 Use the original ZIP or a clean repository checkout. You need Python and a terminal. Git, Docker, Codex, an IDE and a pre-existing virtual environment are unnecessary. Windows PowerShell commands follow. Run each command from the folder containing `run.py`.
 
@@ -29,7 +29,7 @@ python run.py
 | Condition | Expected behavior |
 | --- | --- |
 | Interactive terminal without a key | A hidden `OpenAI API key` prompt. Paste the key value and press Enter. No characters appear. The process holds the key in memory for this session. |
-| Press Enter with a blank key | The server starts in docs-only mode. Use this to check the installation without model access. |
+| Press Enter with a blank key | The server starts in preview mode. Use this to check the installation without model access. |
 | `OPENAI_API_KEY` already set or supplied by an existing `.env` | No prompt. The environment wins if both supply a value. |
 | Unattended server with no key | No prompt. The server reports that it needs configuration. |
 
@@ -56,11 +56,34 @@ These commands work with the server stopped as well. Run each separately. After 
 | `python run.py spec --check` | Schemas are consistent and 9 illustrative request/response pairs validate. These are contract examples. |
 | `python run.py test tests/test_startup.py -q` | 16 passed for setup, credential handling, command dispatch and retired options. |
 | `python run.py test tests/test_release.py -q` | 54 passed for retrieval, one assessment per line, example decisions, CSV export and missing-key behavior. |
-| `python run.py test -q` | 584 passed, including both sets above. |
+| `python run.py test -q` | 608 passed, including the bulk job tests. The optional monthly simulation runs separately. |
 | `python run.py evaluate --mode rules` | 50 cases, 50 fully passed, 5 expected abstentions, zero errors. Look in `evaluation/rules-results.json`. |
 | `python run.py benchmark prepare --output evaluation/gold-prepare.json` | 10,000 selected, 9,990 pending, 10 input-invalid, zero attempted. This validates the history without classifying it. |
 
 On the tested Windows setup each pytest command also reported one Starlette warning about the test client's httpx dependency. Test times and warning counts may differ. An exit code of zero indicates success. In PowerShell, inspect `$LASTEXITCODE` immediately after a command.
+
+## Test CSV upload and bulk JSON
+
+Start the server from Phase 1. The following checks work with a blank key. Use a second terminal for commands.
+
+| Check | Steps | Expected result |
+| --- | --- | --- |
+| Browser preview | Open [CSV upload](http://127.0.0.1:8000/upload). Choose **Preview sample data**. | Two valid lines, zero invalid and two preview rows. Without a configured key, paid coding is disabled. |
+| Real file, free | Select **Change file**, then choose or drop `ap_history.csv`. **Stop at preview.** | 10,000 total, 9,990 valid, 10 invalid. Historical account and policy labels are ignored. No model calls. |
+| Service preview | `python examples/submit_job.py examples/request.json --preview` | `2 lines, 2 valid, 0 invalid. No coding requested.` |
+| Job regression tests | `python run.py test tests/test_jobs.py -q` | 24 passed. Covers limits, bad rows, label exclusion, duplicate IDs, progress, pause, restart, errors and replay. |
+| Monthly simulation | `python run.py test tests/check_bulk.py -q -s` | A temporary server processes 3,000 generated JSON lines and 3,000 CSV lines with a local substitute. Expect two PASS messages and `1 passed`. Each file finishes with 2,999 decisions, one invalid line, 1,501 for review and zero processing errors. Replays reuse the saved jobs. The test removes its temporary files. |
+
+**Optional live browser test.** Restart with a key if necessary. Use **Preview sample data** again. Confirm the total is **2** before choosing **Run coding**. This is billable. Expect a job ID and a progress bar that reaches 100%. A small job can complete between polls. Select **Download results CSV**. Expect two data rows in original order with indexes 0 and 1 and the same job ID. For normal responses, both examples should suggest account 6800 and the new vendor should require review. Inspect confidence, references, rationale, review reasons and errors. Refresh the job URL and check that the same download is available. A provider billing or access problem should pause the job.
+
+**Optional live ERP test.** With the service still running, these commands exercise a separate two-line billable submission. Run the first command a second time with the same file to confirm the same job ID and no repeated model calls. The client writes a local CSV in the current folder.
+
+```powershell
+python examples/submit_job.py examples/request.json -o ap-results.csv
+Import-Csv .\ap-results.csv | Select-Object input_index,invoice_id,status,account,requires_review,confidence_level,model_rationale
+```
+
+Expect the job status to reach `complete`, the output to include two records and the IDs to match `DEMO-OFFICE` and `DEMO-NEW-VENDOR`. Review the recorded status and errors if the model response varies. Keep any real invoice exports outside the repository.
 
 ## Phase 4. Verify two real invoice lines and export
 

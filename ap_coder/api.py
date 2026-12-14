@@ -10,7 +10,8 @@ from pydantic import Field
 from .config import ROOT, Settings
 from .models import CodeRequest, InvoiceLine, StrictModel
 from .gold import metadata, record_from_row
-from .results import ResultsStore
+from .bulk import download, install_bulk
+from .jobs import JobQueue, JobStore
 from .review import ReviewService, ReviewResponse, validate_review_response
 
 
@@ -29,21 +30,24 @@ def create_app(settings: Settings | None = None, interpreter=None):
     @asynccontextmanager
     async def lifespan(app):
         app.state.review_service = ReviewService(settings, interpreter)
-        app.state.result_store = None
+        app.state.result_store = JobStore(settings.results_db)
+        app.state.jobs = JobQueue(app.state.result_store, app.state.review_service, bool(settings.api_key or interpreter))
         try:
             yield
         finally:
+            await app.state.jobs.close()
             await app.state.review_service.close()
 
     app = FastAPI(
-        title="Halden AP coding API", version="0.5.0", lifespan=lifespan,
+        title="Halden AP coding API", version="0.6.0", lifespan=lifespan,
         description=("" if settings.api_key or interpreter else
-                     "**Docs only.** Restart `python run.py` and paste your key at the hidden prompt to code invoices.\n\n")
-                    + "Open **POST /v2/code**, choose **Try it out** and submit the example. "
+                     "**Docs only for live endpoints.** CSV and JSON preview are available. Restart `python run.py` and paste your key at the hidden prompt to code invoices.\n\n")
+                    + "[Upload a CSV](/upload) or send up to 10,000 lines to **POST /v2/jobs**. "
+                    "Open **POST /v2/code**, choose **Try it out** and submit the example. "
                     "Live coding uses your configured OpenAI account. Check each result's status "
                     "and review reasons. Copy request_id to the CSV export route to download a run. "
                     "This service only recommends accounts.",
-        openapi_tags=[{"name": key} for key in ("Invoice coding", "Saved runs", "Historical comparison", "Service")],
+        openapi_tags=[{"name": key} for key in ("Invoice coding", "Bulk coding", "Saved runs", "Historical comparison", "Service")],
         swagger_ui_parameters={"defaultModelsExpandDepth": -1},
     )
 
@@ -67,8 +71,6 @@ def create_app(settings: Settings | None = None, interpreter=None):
         }
 
     def results_store(request):
-        if request.app.state.result_store is None:
-            request.app.state.result_store = ResultsStore(settings.results_db)
         return request.app.state.result_store
 
     async def execute_v2(lines, records, request, kind):
@@ -137,12 +139,14 @@ def create_app(settings: Settings | None = None, interpreter=None):
     async def run_export(run_id: str, request: Request):
         store = results_store(request)
         try:
-            store.run(run_id)
+            if store.run(run_id)["kind"] == "bulk":
+                return download(store, run_id)
         except KeyError:
             raise HTTPException(404, "Run not found")
         return StreamingResponse(store.csv_chunks(run_id), media_type="text/csv",
                                  headers={"Content-Disposition": f'attachment; filename="{run_id}.csv"'})
 
+    install_bulk(app, example)
     return app
 
 

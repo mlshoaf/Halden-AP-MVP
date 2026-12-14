@@ -46,7 +46,7 @@ class Settings:
         print("Halden AP setup", file=sys.stderr, flush=True)
         print("Paste your OpenAI API key and press Enter. Input is hidden and stays in memory for this run.", file=sys.stderr, flush=True)
         if allow_skip:
-            print("Press Enter without a key to explore the API docs only.", file=sys.stderr, flush=True)
+            print("Press Enter without a key to preview CSV files and explore the API docs.", file=sys.stderr, flush=True)
         while True:
             try:
                 with warnings.catch_warnings():

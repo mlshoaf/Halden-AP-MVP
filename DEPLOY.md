@@ -6,6 +6,12 @@ Start with a private Google Cloud Run service for the synchronous API. Build the
 
 For a small pilot, keep one warm instance and one worker per container. Start load tests with 1 vCPU, 1 GiB, four concurrent model calls per replica and a global cap tied to purchased quota. The prototype builds a local history index and stores run data in SQLite. Treat instance storage as disposable. Move saved results to a shared store before relying on them in the cloud. The health check reports local configuration. Add a separate, low-frequency synthetic provider check.
 
+## Background processing in the prototype
+
+The local application uses one server process, one worker and a local SQLite ledger. One bulk job runs at a time. With the default four model slots, the worker processes groups of three to leave capacity for interactive calls. It checks in completed groups and pauses unfinished jobs on restart. The local background worker needs a running process. Before enabling bulk requests in the cloud, move job state and idempotency keys into shared durable storage and dispatch work to an independent queue consumer. Require authentication for every endpoint including exports.
+
+A job with 3,000 valid lines still needs about 3,000 initial model calls. At a hypothetical three seconds per call and three concurrent calls, an idealized estimate is 50 minutes before retries, slow calls in each group and rate limits. The offline transport test does not measure provider throughput. Measure real provider latency and quota before promising a deadline.
+
 ## Forty subsidiaries
 
 Two million lines per month average 50,000 per subsidiary. If 80% arrive during three ten-hour days, the close requires 1,600,000 / 108,000 = **14.81 lines per second** before bursts. At a hypothetical mean of three seconds per call, plan for about 45 calls in flight or 134 at three times that rate. At 4,404 input tokens per line this would require about 3.9 million input tokens per minute before bursts. Test with actual workloads and check provider requests, input and output quotas separately.

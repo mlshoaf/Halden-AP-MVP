@@ -99,7 +99,7 @@ def metadata(source: Path | None, scope, model=None, reasoning_effort=None):
     code_files = sorted((ROOT / "ap_coder").glob("*.py"))
     digest = hashlib.sha256(b"".join(path.name.encode() + path.read_bytes() for path in code_files)).hexdigest()
     return {
-        "label_authority": "unlabeled" if scope.get("source") == "api_coding" else "historical_postings",
+        "label_authority": "unlabeled" if scope.get("source") in {"api_coding", "bulk"} else "historical_postings",
         "comparison_note": "Posted accounts and sections measure agreement with history. Review outcomes are unavailable.",
         "source": str(source) if source else None, "source_sha256": hashlib.sha256(source.read_bytes()).hexdigest() if source else None,
         "scope": scope, "model": model, "reasoning_effort": reasoning_effort, "policy_sha256": catalog.policy_sha256,

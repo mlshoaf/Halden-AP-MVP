@@ -12,3 +12,6 @@ evaluation/gold-*
 evaluation/*.sqlite*
 *.zip
 reports/
+
+ap-results*.csv
+*.csv.part

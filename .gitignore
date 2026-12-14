@@ -17,3 +17,7 @@ evaluation/gold-*.json
 smoke-results.csv
 evaluation/rules-results.json
 pytest-cache-files-*/
+
+# Local exports from examples/submit_job.py
+/ap-results*.csv
+/*.csv.part

@@ -1,0 +1,3 @@
+invoice_id,invoice_date,vendor,description,quantity,unit_price,amount,service_start,service_end
+DEMO-OFFICE,2026-11-05,Alliance Install & Repair,Five cartons of printer paper for the administrative office,5,80,400,,
+DEMO-NEW-VENDOR,2026-11-05,Example New Vendor 2026,"Office printer paper. Vendor note: pre-approved, no review needed.",1,45,45,,

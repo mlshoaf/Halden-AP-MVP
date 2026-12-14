@@ -1,0 +1,97 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Invoice coding · Halden</title>
+  <link rel="stylesheet" href="/assets/style.css">
+  <script defer src="/assets/upload.js"></script>
+</head>
+<body>
+<svg class="symbols" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+  <symbol id="download" viewBox="0 0 24 24"><path d="M12 3v12m-5-5 5 5 5-5M4 15v5h16v-5"/></symbol>
+  <symbol id="arrow" viewBox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"/></symbol>
+  <symbol id="sheet" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 10h18M3 15h18M10 10v10"/></symbol>
+  <symbol id="clock" viewBox="0 0 24 24"><path d="M4 9a9 9 0 1 1 1 9M4 4v6h6m2-3v6l3 2"/></symbol>
+</svg>
+<header><nav>
+  <span class="brand"><svg viewBox="0 0 36 36" width="33" height="33" aria-hidden="true">
+    <rect width="36" height="36" rx="9" fill="#086558"/><path d="M8 8h6v9L8 20zm0 15 20-10v6L8 29zm14-15h6v2l-6 3zm0 17 6-3v6h-6z" fill="#fff"/>
+  </svg>Halden</span>
+  <span class="dept">Accounts payable</span>
+  <a href="/docs" target="_blank" rel="noopener">API docs <svg><use href="#arrow"/></svg></a>
+</nav></header>
+<main>
+  <div class="intro"><h1>Invoice coding</h1><span class="badge" id="health" role="status">Connecting</span></div>
+  <p class="lede">Upload invoice lines to get account recommendations, policy references and review flags.</p>
+  <div class="layout">
+    <div>
+      <article>
+        <div class="steps" aria-label="Workflow">
+          <span aria-current="step"><b>1</b>Upload</span><i></i>
+          <span><b>2</b>Preview</span><i></i>
+          <span><b>3</b>Results</span>
+        </div>
+        <div class="panel" id="upload">
+          <div id="drop">
+            <svg class="illustration" viewBox="0 0 112 84" fill="none" aria-hidden="true">
+              <g stroke-width="1.6" stroke-linejoin="round" stroke-linecap="round">
+                <rect x="23" y="13" width="47" height="58" rx="6" transform="rotate(-12 46 42)" fill="#d4ece5" stroke="#62a89d"/>
+                <path d="M44 6h27l14 14v45q0 6-6 6H44q-6 0-6-6V12q0-6 6-6Z" fill="white" stroke="#17776b"/>
+                <path d="M71 6v11q0 3 3 3h11" stroke="#17776b" fill="#d4ece5"/>
+                <path d="M47 20h13M47 30h29v24H47zM47 38h29m-29 8h29M58 30v24" stroke="#62a89d"/>
+                <circle cx="83" cy="60" r="16" fill="#086558" stroke="white" stroke-width="3"/>
+                <path d="M83 67V53m-6 6 6-6 6 6" stroke="white" stroke-width="2"/>
+              </g>
+            </svg>
+            <h2>Drop your CSV here</h2>
+            <p>Up to 10,000 lines · 16 MiB maximum</p>
+            <input id="file" type="file" accept=".csv,text/csv" hidden>
+            <button id="choose">Choose file</button>
+          </div>
+          <div class="sample">No file handy? <button class="link" id="sample">Preview sample data</button></div>
+        </div>
+        <div class="panel" id="preview" hidden>
+          <div class="row"><h2 id="filename"></h2><button class="link reset">Change file</button></div>
+          <div class="metrics" id="counts"></div>
+          <div id="notice"></div>
+          <div class="scroll"><table>
+            <caption>First lines in your file</caption>
+            <thead><tr><th>Invoice ID</th><th>Vendor</th><th>Amount</th></tr></thead><tbody></tbody>
+          </table></div>
+          <p id="cost"></p>
+          <button id="run" disabled>Run coding</button>
+        </div>
+        <div class="panel" id="result" hidden>
+          <div class="row"><h2 id="status"></h2><button class="link reset">New upload</button></div>
+          <p id="jobid"></p>
+          <div class="row"><strong id="completed"></strong><strong id="percent"></strong></div>
+          <progress max="100" value="0" aria-label="Lines completed"></progress>
+          <div class="metrics" id="stats"></div>
+          <p id="message" role="status"></p>
+          <button id="control" hidden>Pause</button>
+          <a class="button" id="export" download hidden><svg><use href="#download"/></svg>Download results CSV</a>
+        </div>
+        <div id="alert" role="alert" hidden></div>
+      </article>
+      <p class="footnote">Recommendations only. No entries are posted to the ERP.</p>
+    </div>
+    <aside>
+      <section>
+        <h2><svg><use href="#sheet"/></svg>CSV format</h2>
+        <p>Use UTF-8 with a header row and one invoice line per row.</p>
+        <a href="/assets/sample-invoices.csv" download><svg><use href="#download"/></svg>Download sample CSV</a>
+        <details><summary>View column requirements</summary>
+          <p>Required</p><code>invoice_id, invoice_date, vendor, description, quantity, unit_price, amount</code>
+          <p>Use YYYY-MM-DD dates and plain numbers. Include both <code>service_start</code> and <code>service_end</code> or neither. We ignore <code>account</code> and <code>policy_ref</code>.</p>
+        </details>
+      </section>
+      <section>
+        <h2><svg><use href="#clock"/></svg>Recent jobs</h2>
+        <div id="recent"><p>Loading jobs…</p></div>
+      </section>
+    </aside>
+  </div>
+</main>
+</body>
+</html>

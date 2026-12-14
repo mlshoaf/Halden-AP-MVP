@@ -48,10 +48,11 @@ def serve():
 
     settings = Settings.for_cli(allow_skip=True)
     if not settings.api_key:
-        print("Docs only. Restart with a key to code invoices.", flush=True)
+        print("Preview mode. API docs and file validation are available. Restart with a key to code invoices.", flush=True)
     host = os.getenv("HOST", "127.0.0.1")
     port = int(os.getenv("PORT", "8000"))
     print(f"\nHalden AP  |  {settings.model}  |  {settings.reasoning_effort} reasoning", flush=True)
+    print(f"CSV upload: http://127.0.0.1:{port}/upload", flush=True)
     print(f"Open http://127.0.0.1:{port}/docs and try POST /v2/code. Press Ctrl+C to stop.\n", flush=True)
     uvicorn.run(create_app(settings), host=host, port=port)
     return 0

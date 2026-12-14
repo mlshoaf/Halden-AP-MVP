@@ -1,0 +1,86 @@
+:root { --ink:#152d38; --teal:#086558; --muted:#526873; --line:#dae3e5; --wash:#e3f3ed }
+* { box-sizing:border-box }
+body { margin:0; background:#f4f7f8; color:var(--ink); font:15px/1.55 "Segoe UI", Arial, sans-serif }
+[hidden], .symbols { display:none !important }
+header { background:white; border-bottom:1px solid var(--line) }
+nav, main { width:min(1080px,92%); margin:auto }
+nav, .intro, .row, .steps, .brand, .steps span { display:flex; align-items:center }
+nav { height:72px; gap:20px }
+.brand { font-size:24px; font-weight:730; letter-spacing:-.9px; gap:10px }
+.dept { border-left:1px solid var(--line); padding-left:20px; font-weight:500; color:var(--muted) }
+nav a { margin-left:auto; color:var(--ink) }
+nav a svg, section svg, .button svg { width:18px; height:18px; stroke:currentColor; stroke-width:1.8; stroke-linecap:round; stroke-linejoin:round; fill:none }
+main { padding:clamp(26px,5vh,58px) 0 }
+h1, h2, p { margin:0 }
+h1 { font-size:clamp(28px,4vw,38px); line-height:1.2; letter-spacing:-1.4px }
+h2 { font-size:19px; letter-spacing:-.4px; line-height:1.35; overflow-wrap:anywhere }
+p { color:var(--muted) }
+.lede { font-size:16px; margin:10px 0 28px }
+.intro, .row { justify-content:space-between; gap:12px }
+.badge { display:inline-flex; gap:8px; align-items:center; padding:5px 12px; border:1px solid #ead9ac; color:#775010; background:#fff6df; border-radius:20px; font-size:13px; font-weight:600; white-space:nowrap }
+.badge::before { content:""; width:7px; height:7px; background:currentColor; border-radius:100% }
+.badge.ready { color:var(--teal); background:var(--wash); border-color:#c5e5db }
+.layout { display:grid; grid-template-columns:minmax(0,2fr) minmax(295px,1fr); gap:24px; align-items:start }
+article, section { border:1px solid var(--line); border-radius:15px; background:white; box-shadow:0 3px 6px #132a3705 }
+.steps { padding:21px 9%; gap:18px; border-bottom:1px solid var(--line); color:var(--muted); font-weight:600; font-size:14px }
+.steps span { gap:9px }
+.steps i { flex:1; height:1px; background:var(--line) }
+b { display:grid; place-items:center; width:28px; height:28px; border-radius:50%; background:#edf2f4; font-size:13px }
+[aria-current] { color:var(--teal) }
+[aria-current] b { color:white; background:var(--teal) }
+.done b { background:var(--wash); color:var(--teal) }
+.panel { padding:30px }
+#drop { border:2px dashed #abc9c4; background:#f7fbfa; border-radius:12px; text-align:center; padding:32px 12px 36px; cursor:pointer }
+#drop.hover, #drop:hover { background:#edf9f6; border-color:var(--teal) }
+.illustration { width:108px; margin-bottom:10px }
+#drop h2 { font-size:22px; letter-spacing:-.5px }
+#drop p { font-size:14px; margin:6px 0 22px }
+button, a { font:inherit; font-weight:600; font-size:14px; cursor:pointer }
+button, .button { background:var(--teal); color:white; padding:11px 24px; border:none; border-radius:8px; line-height:1.5 }
+button:hover, .button:hover { background:#054c42; text-decoration:none }
+button:disabled { opacity:.55; cursor:wait }
+.link, a { color:var(--teal); background:none; text-decoration:none; padding:0 }
+.link:hover, a:hover { background:none; text-decoration:underline }
+a, section h2 { display:inline-flex; gap:8px; align-items:center }
+.sample, .footnote { text-align:center; font-size:14px; color:var(--muted); margin-top:20px }
+.footnote { font-size:13px; margin-top:14px }
+section { padding:24px; font-size:14px }
+section + section { margin-top:20px }
+section h2 { font-size:17px; gap:10px }
+section h2 svg { color:var(--teal); width:21px; height:21px }
+section p { margin:12px 0 }
+section p:last-child { margin-bottom:0 }
+details { padding-top:16px; margin-top:16px; border-top:1px solid var(--line); font-size:13px }
+summary { font-weight:600; color:var(--muted); cursor:pointer }
+code { overflow-wrap:anywhere; font-size:12px }
+.row .link { flex-shrink:0 }
+.metrics { display:flex; flex-wrap:wrap; margin:22px 0; background:#f3f7f8; border-radius:9px; padding:16px; gap:12px }
+.metrics div { flex:1; color:var(--muted); font-size:13px; min-width:80px }
+.metrics strong { display:block; color:var(--ink); font-size:23px; font-weight:650; line-height:1.3 }
+.scroll { overflow:auto }
+table { width:100%; border-collapse:collapse; text-align:left; font-size:14px; table-layout:fixed }
+caption { text-align:left; color:var(--muted); font-size:13px; margin-bottom:8px }
+th, td { overflow-wrap:anywhere; padding:10px 6px; border-bottom:1px solid var(--line) }
+th:last-child, td:last-child { text-align:right; width:24% }
+#cost, #message, #notice { margin:20px 0; font-size:14px }
+#notice p { color:#86541d; margin-bottom:4px; overflow-wrap:anywhere }
+#alert { padding:16px 24px; background:#fff1ea; color:#973913; border-radius:0 0 15px 15px; overflow-wrap:anywhere }
+#jobid { font:13px/1.5 monospace; margin:6px 0 24px; overflow-wrap:anywhere }
+progress { width:100%; height:12px; margin-top:12px; appearance:none; border:0; background:#e7eeef; border-radius:8px; overflow:hidden; accent-color:var(--teal) }
+progress::-webkit-progress-bar { background:#e7eeef }
+progress::-webkit-progress-value { background:var(--teal); transition:width .3s }
+#recent button { display:block; padding:12px 0; text-align:left; width:100%; border-bottom:1px solid var(--line); font-size:14px }
+#recent small { display:block; color:var(--muted); font-weight:400; font-size:12px }
+#recent button:last-child { padding-bottom:0; border-bottom:0 }
+@media(max-width:800px) {
+  .layout { grid-template-columns:100% }
+  .dept { display:none }
+  .steps { padding:18px 5%; gap:6px; font-size:13px }
+  .steps span { gap:5px }
+  b { width:22px; height:22px }
+  .panel, section { padding:18px }
+  .intro { flex-wrap:wrap }
+  .badge { font-size:12px }
+  nav { height:60px }
+  .lede { font-size:15px; margin-bottom:20px }
+}

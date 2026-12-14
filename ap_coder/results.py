@@ -70,31 +70,40 @@ class ResultsStore:
                 raise KeyError(run_id)
 
     def save_result(self, run_id, index, result):
-        payload = result.model_dump(mode="json") if hasattr(result, "model_dump") else result
+        self.save_many(run_id, [(index, result)])
+
+    def save_many(self, run_id, results):
+        """Commit a small set of completed lines together without losing their positions."""
         with self.connect() as db:
-            row = db.execute("SELECT * FROM line_results WHERE run_id=? AND input_index=?", (run_id, index)).fetchone()
-            if row is None:
-                raise KeyError((run_id, index))
-            if row["invoice_id"] != payload["invoice_id"] or payload["input_index"] != index:
-                raise ValueError("Result does not match the stored invoice position")
-            if row["status"] != "pending":
-                raise ValueError("Completed results are immutable; create a new run for parity comparison")
-            refs = payload.get("policy_refs", [])
-            expected_refs = json.loads(row["expected_policy_refs_json"])
-            classified = payload["status"] in {"decided", "abstained"}
-            account_match = (int(payload["status"] == "decided" and payload.get("account") == row["expected_account"])
-                             if row["has_gold"] else None)
-            ref_match = int(classified and set(expected_refs) <= set(refs)) if row["has_gold"] and expected_refs else None
-            ref_exact = int(classified and set(expected_refs) == set(refs)) if row["has_gold"] and expected_refs else None
-            joint = int(bool(account_match and ref_match)) if account_match is not None and ref_match is not None else None
-            db.execute("""UPDATE line_results SET status=?,result_json=?,predicted_account=?,predicted_policy_refs_json=?,
-                confidence_level=?,requires_review=?,candidate_accounts_json=?,account_match=?,policy_ref_match=?,
-                policy_ref_exact_match=?,joint_match=?,explanation=? WHERE run_id=? AND input_index=?""", (
-                    payload["status"], encode(payload), payload.get("account"), encode(refs),
-                    payload.get("confidence", {}).get("level"), int(payload.get("requires_review", True)),
-                    encode(payload.get("candidate_accounts", [])), account_match, ref_match, ref_exact, joint,
-                    payload.get("explanation", payload.get("message", "")), run_id, index,
-                ))
+            for index, result in results:
+                self._save(db, run_id, index, result)
+
+    @staticmethod
+    def _save(db, run_id, index, result):
+        payload = result.model_dump(mode="json") if hasattr(result, "model_dump") else result
+        row = db.execute("SELECT * FROM line_results WHERE run_id=? AND input_index=?", (run_id, index)).fetchone()
+        if row is None:
+            raise KeyError((run_id, index))
+        if row["invoice_id"] != payload["invoice_id"] or payload["input_index"] != index:
+            raise ValueError("Result does not match the stored invoice position")
+        if row["status"] != "pending":
+            raise ValueError("Completed results are immutable; create a new run for parity comparison")
+        refs = payload.get("policy_refs", [])
+        expected_refs = json.loads(row["expected_policy_refs_json"])
+        classified = payload["status"] in {"decided", "abstained"}
+        account_match = (int(payload["status"] == "decided" and payload.get("account") == row["expected_account"])
+                         if row["has_gold"] else None)
+        ref_match = int(classified and set(expected_refs) <= set(refs)) if row["has_gold"] and expected_refs else None
+        ref_exact = int(classified and set(expected_refs) == set(refs)) if row["has_gold"] and expected_refs else None
+        joint = int(bool(account_match and ref_match)) if account_match is not None and ref_match is not None else None
+        db.execute("""UPDATE line_results SET status=?,result_json=?,predicted_account=?,predicted_policy_refs_json=?,
+            confidence_level=?,requires_review=?,candidate_accounts_json=?,account_match=?,policy_ref_match=?,
+            policy_ref_exact_match=?,joint_match=?,explanation=? WHERE run_id=? AND input_index=?""", (
+                payload["status"], encode(payload), payload.get("account"), encode(refs),
+                payload.get("confidence", {}).get("level"), int(payload.get("requires_review", True)),
+                encode(payload.get("candidate_accounts", [])), account_match, ref_match, ref_exact, joint,
+                payload.get("explanation", payload.get("message", "")), run_id, index,
+            ))
 
     def run(self, run_id):
         with self.connect() as db:
