@@ -4,13 +4,13 @@
 
 Start with a private Google Cloud Run service for the synchronous API. Build the [container](Dockerfile) in CI after running the [offline checks](TESTING.md), scan dependencies and push a versioned image to Artifact Registry. Deploy a revision with a dedicated service account and provide `OPENAI_API_KEY` through Secret Manager. Require authenticated ERP callers with separate identities. The included container sets the host to 0.0.0.0 and reads the platform port. The locally tested launch path is `python run.py`. The container and cloud plan have not been deployed or load tested.
 
-For a small pilot, keep one warm instance and one worker per container. Start load tests with 1 vCPU, 1 GiB, four concurrent model calls per replica and a global cap tied to purchased quota. The prototype builds a local history index and stores run data in SQLite. Treat instance storage as disposable. Move saved results to a shared store before relying on them in the cloud. The health check reports local configuration. Add a separate, low-frequency synthetic provider check.
+For a small pilot, keep one warm instance and one worker per container. Start load tests with 1 vCPU, 1 GiB, a tested concurrency setting per replica and a global cap tied to purchased quota. The prototype builds a local history index and stores run data in SQLite. Treat instance storage as disposable. Move saved results to a shared store before relying on them in the cloud. The health check reports local configuration. Add a separate, low-frequency synthetic provider check.
 
 ## Background processing in the prototype
 
-The local application uses one server process, one worker and a local SQLite ledger. One bulk job runs at a time. With the default four model slots, the worker processes groups of three to leave capacity for interactive calls. It checks in completed groups and pauses unfinished jobs on restart. The local background worker needs a running process. Before enabling bulk requests in the cloud, move job state and idempotency keys into shared durable storage and dispatch work to an independent queue consumer. Require authentication for every endpoint including exports.
+The local application uses one server process, one worker and a local SQLite ledger. One bulk job runs at a time. The worker continuously refills available slots and reserves one for interactive traffic when possible. It saves each completed set of results and pauses unfinished jobs on restart. The local background worker needs a running process. Before enabling bulk requests in the cloud, move job state and idempotency keys into shared durable storage and dispatch work to an independent queue consumer. Require authentication for every endpoint including exports.
 
-A job with 3,000 valid lines still needs about 3,000 initial model calls. At a hypothetical three seconds per call and three concurrent calls, an idealized estimate is 50 minutes before retries, slow calls in each group and rate limits. The offline transport test does not measure provider throughput. Measure real provider latency and quota before promising a deadline.
+A job with 3,000 valid rows requires 600 initial calls at five rows per call before retries. The [six live runs](THROUGHPUT.md) measured scheduling, shared context, token usage and historical agreement. One hundred invoices give a useful point of comparison. Verify sustained throughput, cold-cache behavior, quotas and AP handling times on a fresh close before setting a service target.
 
 ## Forty subsidiaries
 
@@ -22,7 +22,11 @@ Two million lines per month average 50,000 per subsidiary. If 80% arrive during 
 4. **Keep an audit trail.** Store input hash, policy and model versions, evidence IDs, recommendation, confidence, control reasons, reviewer corrections, timestamps and approval identity. Keep posting rights in the ERP. Restrict audit access and define retention. Avoid descriptions and secrets in operational logs. Review provider data handling and residency before sending production data.
 5. **Watch quality and spend.** Measure queue age, retries, abstentions, evidence errors, tokens per line, review time, corrections and sampled errors in unflagged lines. Set limits per tenant. A capacity failure must be explicit and reviewable. Reuse a cached decision only when facts, entity, policy, vendor status and model versions match.
 
-## What would it cost?
+## Cost of interactive and bulk traffic
+
+The later [throughput trial](THROUGHPUT.md) estimates $0.290 per 100 bulk lines in configuration F when all cache reads are repriced as new short writes. At two million similar lines that is approximately $5,793 in model charges alone. The single-line baseline on that sample projects to $12,278 on the same basis. These are no-reuse scenarios. For mixed traffic, weight the two costs by actual interactive and bulk volumes. Add infrastructure and review labor separately. Avoid extrapolating the warm-cache repeat of the same invoices as a normal month.
+
+## Earlier single-line estimates
 
 **Working estimate for the packaged Terra low pipeline: about $9,700 to $10,200 per month before human review.** This is a sensitivity calculation from ten deliberately difficult [live cases](specs/release-evaluation.json), with an assumed $300 to $800 monthly allowance for application compute, database, storage, queues, monitoring and headroom. The allowance needs a regional quote and load test. The earlier broader-context Terra low trial implies about $19,700 to $20,200 including the same allowance. Keep both scenarios in view until a representative close has been measured.
 

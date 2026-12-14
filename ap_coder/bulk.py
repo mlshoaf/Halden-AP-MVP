@@ -123,7 +123,7 @@ def install_bulk(app, example):
     async def status(job_id: str, request: Request):
         return await asyncio.to_thread(request.app.state.result_store.get_job, job_id)
 
-    @router.post("/{job_id}/pause", response_model=JobReceipt, summary="Pause after the current group finishes")
+    @router.post("/{job_id}/pause", response_model=JobReceipt, summary="Pause after active calls finish")
     async def pause(job_id: str, request: Request):
         return await request.app.state.jobs.change(job_id, resume=False)
 

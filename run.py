@@ -16,6 +16,7 @@ COMMANDS = {
     "rules": "ap_coder.deterministic",
     "confidence": "ap_coder.confidence",
     "benchmark": "ap_coder.gold",
+    "throughput": "evaluation.throughput",
 }
 
 
@@ -52,6 +53,8 @@ def serve():
     host = os.getenv("HOST", "127.0.0.1")
     port = int(os.getenv("PORT", "8000"))
     print(f"\nHalden AP  |  {settings.model}  |  {settings.reasoning_effort} reasoning", flush=True)
+    slots = min(settings.max_batch, max(1, settings.concurrency - 1))
+    print(f"Bulk jobs: up to {settings.model_batch_size} lines per model call, {slots} concurrent calls.", flush=True)
     print(f"CSV upload: http://127.0.0.1:{port}/upload", flush=True)
     print(f"Open http://127.0.0.1:{port}/docs and try POST /v2/code. Press Ctrl+C to stop.\n", flush=True)
     uvicorn.run(create_app(settings), host=host, port=port)

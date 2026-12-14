@@ -15,3 +15,5 @@ reports/
 
 ap-results*.csv
 *.csv.part
+
+evaluation/throughput-results*/

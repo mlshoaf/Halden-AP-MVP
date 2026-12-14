@@ -241,6 +241,16 @@ class ReviewService:
                               error_code=code, message=message, retryable=retryable)
         return ReviewError(**error.model_dump(), audit=audit)
 
+    def apply_interpretation(self, line, index, interpretation, chunks, examples, audit):
+        audit.initial_facts = interpretation.facts
+        audit.initial_request_sha256 = interpretation.request_sha256
+        audit.initial_reasoning_tokens = interpretation.reasoning_tokens
+        audit.initial_cache_write_tokens = interpretation.cache_write_tokens
+        audit.initial_cache_write_12h_tokens = interpretation.cache_write_12h_tokens
+        audit.initial_service_tier = interpretation.service_tier
+        result = self._decision(line, index, interpretation, chunks, [r["invoice_id"] for r in examples])
+        return ReviewDecision(**result.model_dump(exclude={"audit"}), audit=audit)
+
     async def code_line(self, line, index=0):
         audit = PipelineAudit(input_sha256=hashlib.sha256(line.model_dump_json().encode()).hexdigest())
         async with self.semaphore:
@@ -251,14 +261,7 @@ class ReviewService:
                     chunks = self.policy.retrieve(line, history=examples)
                     audit.initial_policy_refs = [c.ref for c in chunks]
                     interpretation = await self.interpreter.interpret(line, chunks, examples)
-                    audit.initial_facts = interpretation.facts
-                    audit.initial_request_sha256 = interpretation.request_sha256
-                    audit.initial_reasoning_tokens = interpretation.reasoning_tokens
-                    audit.initial_cache_write_tokens = interpretation.cache_write_tokens
-                    audit.initial_cache_write_12h_tokens = interpretation.cache_write_12h_tokens
-                    audit.initial_service_tier = interpretation.service_tier
-                    result = self._decision(line, index, interpretation, chunks, [r["invoice_id"] for r in examples])
-                    return ReviewDecision(**result.model_dump(exclude={"audit"}), audit=audit)
+                    return self.apply_interpretation(line, index, interpretation, chunks, examples, audit)
             except (ProviderError, TimeoutError, ValidationError) as exc:
                 return self._error(line, index, exc, audit)
             finally:

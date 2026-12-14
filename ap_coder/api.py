@@ -39,7 +39,7 @@ def create_app(settings: Settings | None = None, interpreter=None):
             await app.state.review_service.close()
 
     app = FastAPI(
-        title="Halden AP coding API", version="0.6.0", lifespan=lifespan,
+        title="Halden AP coding API", version="0.7.0", lifespan=lifespan,
         description=("" if settings.api_key or interpreter else
                      "**Docs only for live endpoints.** CSV and JSON preview are available. Restart `python run.py` and paste your key at the hidden prompt to code invoices.\n\n")
                     + "[Upload a CSV](/upload) or send up to 10,000 lines to **POST /v2/jobs**. "

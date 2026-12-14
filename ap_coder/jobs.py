@@ -7,13 +7,11 @@ from uuid import uuid4
 
 from fastapi import HTTPException
 
-from .gold import invoice_from_record, metadata
-from .models import CodeRequest
+from .dispatch import dispatch
+from .gold import metadata
 from .results import ResultsStore, encode
 from .submissions import MAX_LINES
-from .review import ReviewResponse, validate_review_response
 
-STOP_CODES = {"provider_billing", "provider_authentication", "provider_request", "missing_api_key"}
 INTERRUPTED = "Service stopped. Resume to finish the remaining lines."
 
 
@@ -73,6 +71,8 @@ class JobQueue:
     def __init__(self, store, service, configured):
         self.store, self.service, self.configured = store, service, configured
         self.settings = service.settings
+        # Reserve one model slot for synchronous requests when possible.
+        self.slots = min(self.settings.max_batch, max(1, self.settings.concurrency - 1))
         self.lock = asyncio.Lock()
         self.waiting = asyncio.Queue()
         self.store.recover()
@@ -101,6 +101,8 @@ class JobQueue:
         if valid:
             self.check_key()
         meta = metadata(None, scope, self.settings.model, self.settings.reasoning_effort)
+        meta["model_batch_size"] = self.settings.model_batch_size
+        meta["bulk_slots"] = self.slots
         self.store.create_run(submission.records, meta, kind="bulk",
                               status="queued" if valid else "complete", run_id=job_id)
         return self.store.get_job(job_id), valid
@@ -121,6 +123,8 @@ class JobQueue:
                 self.check_key()
                 old = self.store.job_meta(job_id)
                 new = metadata(None, old["scope"], self.settings.model, self.settings.reasoning_effort)
+                if old.get("model_batch_size", 1) != self.settings.model_batch_size:
+                    raise HTTPException(409, "Resume with the same model batch size.")
                 if any(old[k] != new[k] for k in ("model", "reasoning_effort", "policy_sha256", "implementation_sha256")):
                     raise HTTPException(409, "Resume with the same model, reasoning, policy and code version.")
                 self.store.transition(job_id, "queued")
@@ -148,34 +152,18 @@ class JobQueue:
                 self.waiting.task_done()
 
     async def process(self, job_id):
-        # Keep one slot for interactive calls when concurrency allows.
-        size = min(self.settings.max_batch, max(1, self.settings.concurrency - 1))
         pending = await asyncio.to_thread(self.store.rows, job_id, status="pending", limit=MAX_LINES)
-        for start in range(0, len(pending), size):
-            async with self.lock:
-                if self.store.state(job_id) == "pausing":
-                    self.store.transition(job_id, "paused")
-                    return
-            rows = pending[start:start + size]
-            request = CodeRequest(lines=[invoice_from_record(row) for row in rows])
-            response = ReviewResponse(ruleset_version=self.service.catalog.ruleset_version, request_id=job_id,
-                                      results=await self.service.code(request.lines))
-            validate_review_response(request, response, self.service.catalog)
-            saved, stop = [], ""
-            outage = all(getattr(r, "error_code", "") in {"model_unavailable", "model_timeout", "line_timeout"}
-                         for r in response.results)
-            for row, result in zip(rows, response.results, strict=True):
-                code = getattr(result, "error_code", "")
-                if code in STOP_CODES or outage:
-                    stop = code
-                    continue
-                index = row["input_index"]
-                saved.append((index, result.model_copy(update={"input_index": index})))
-            if saved:
-                await asyncio.to_thread(self.store.save_many, job_id, saved)
-            if stop:
-                async with self.lock:
-                    self.store.transition(job_id, "paused", f"{stop}. Check provider access and limits before resuming.")
-                return
+
+        async def save(accepted):
+            await asyncio.to_thread(self.store.save_many, job_id, accepted)
+
+        stop = await dispatch(self.service, pending, job_id, save, slots=self.slots,
+                              batch_size=self.settings.model_batch_size,
+                              paused=lambda: self.store.state(job_id) == "pausing")
         async with self.lock:
-            self.store.transition(job_id, "complete")
+            if stop:
+                self.store.transition(job_id, "paused", f"{stop}. Check provider access and limits before resuming.")
+            elif self.store.get_job(job_id)["pending"]:
+                self.store.transition(job_id, "paused")
+            else:
+                self.store.transition(job_id, "complete")

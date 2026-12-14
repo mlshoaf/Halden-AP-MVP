@@ -1,0 +1,267 @@
+{
+  "sample_sha256": "19c52976a56ad7d837105173c4dc82fb3d12420940543b8df0166a0abd0d4b85",
+  "history_before": "2026-10-01",
+  "model": "gpt-6.1-terra",
+  "effort": "low",
+  "rates_usd_per_million": {
+    "ordinary": "1.00",
+    "cached": "0.05",
+    "write_30m": "1.25",
+    "write_12h": "2.50",
+    "output": "5.00"
+  },
+  "runs": [
+    {
+      "arm": "A",
+      "run_id": "17957c07-2e51-46b7-9c1d-a70a328b4f5d",
+      "sample_sha256": "19c52976a56ad7d837105173c4dc82fb3d12420940543b8df0166a0abd0d4b85",
+      "lines": 100,
+      "batch_size": 1,
+      "slots": 3,
+      "scheduling": "waves",
+      "seconds": 208.657,
+      "matches": 70,
+      "disagreements": 3,
+      "unflagged_disagreements": 3,
+      "policy_covered": 77,
+      "flagged": 33,
+      "abstentions": 27,
+      "errors": 0,
+      "attempts": 100,
+      "metered": 100,
+      "calls_by_size": {
+        "1": 100
+      },
+      "tokens": {
+        "input": 408162,
+        "ordinary": 300,
+        "cached": 143946,
+        "write_30m": 263916,
+        "write_12h": 0,
+        "output": 20756,
+        "reasoning": 3480
+      },
+      "models": [
+        "gpt-6.1-terra"
+      ],
+      "tiers": [
+        "default"
+      ],
+      "usd": "0.4411723",
+      "mean_call_s": 4.864,
+      "p95_call_s": 8.7561,
+      "created_at": "2026-12-14T19:13:57.461921+00:00",
+      "no_reuse_usd": "0.61390750"
+    },
+    {
+      "arm": "B",
+      "run_id": "cf498ad4-8a83-4720-9c07-18e55390c170",
+      "sample_sha256": "19c52976a56ad7d837105173c4dc82fb3d12420940543b8df0166a0abd0d4b85",
+      "lines": 100,
+      "batch_size": 1,
+      "slots": 8,
+      "scheduling": "rolling",
+      "seconds": 63.123,
+      "matches": 68,
+      "disagreements": 3,
+      "unflagged_disagreements": 3,
+      "policy_covered": 72,
+      "flagged": 35,
+      "abstentions": 29,
+      "errors": 0,
+      "attempts": 100,
+      "metered": 100,
+      "calls_by_size": {
+        "1": 100
+      },
+      "tokens": {
+        "input": 408162,
+        "ordinary": 300,
+        "cached": 407862,
+        "write_30m": 0,
+        "write_12h": 0,
+        "output": 20404,
+        "reasoning": 3113
+      },
+      "models": [
+        "gpt-6.1-terra"
+      ],
+      "tiers": [
+        "default"
+      ],
+      "usd": "0.1227131",
+      "mean_call_s": 4.839,
+      "p95_call_s": 7.4104,
+      "created_at": "2026-12-14T19:17:26.371529+00:00",
+      "no_reuse_usd": "0.61214750"
+    },
+    {
+      "arm": "C",
+      "run_id": "a4170145-1aeb-4b44-b756-d8a378f1027e",
+      "sample_sha256": "19c52976a56ad7d837105173c4dc82fb3d12420940543b8df0166a0abd0d4b85",
+      "lines": 100,
+      "batch_size": 5,
+      "slots": 3,
+      "scheduling": "rolling",
+      "seconds": 108.115,
+      "matches": 72,
+      "disagreements": 2,
+      "unflagged_disagreements": 2,
+      "policy_covered": 81,
+      "flagged": 32,
+      "abstentions": 26,
+      "errors": 0,
+      "attempts": 20,
+      "metered": 20,
+      "calls_by_size": {
+        "5": 20
+      },
+      "tokens": {
+        "input": 163450,
+        "ordinary": 60,
+        "cached": 27812,
+        "write_30m": 135578,
+        "write_12h": 0,
+        "output": 17359,
+        "reasoning": 1553
+      },
+      "models": [
+        "gpt-6.1-terra"
+      ],
+      "tiers": [
+        "default"
+      ],
+      "usd": "0.2577181",
+      "mean_call_s": 15.431,
+      "p95_call_s": 18.5275,
+      "created_at": "2026-12-14T19:18:30.695560+00:00",
+      "no_reuse_usd": "0.29109250"
+    },
+    {
+      "arm": "D",
+      "run_id": "cb0e3ec5-fdfa-4626-8cfe-fad4cfa95d1d",
+      "sample_sha256": "19c52976a56ad7d837105173c4dc82fb3d12420940543b8df0166a0abd0d4b85",
+      "lines": 100,
+      "batch_size": 10,
+      "slots": 3,
+      "scheduling": "rolling",
+      "seconds": 94.925,
+      "matches": 74,
+      "disagreements": 4,
+      "unflagged_disagreements": 4,
+      "policy_covered": 83,
+      "flagged": 28,
+      "abstentions": 22,
+      "errors": 0,
+      "attempts": 10,
+      "metered": 10,
+      "calls_by_size": {
+        "10": 10
+      },
+      "tokens": {
+        "input": 114584,
+        "ordinary": 30,
+        "cached": 16360,
+        "write_30m": 98194,
+        "write_12h": 0,
+        "output": 16024,
+        "reasoning": 828
+      },
+      "models": [
+        "gpt-6.1-terra"
+      ],
+      "tiers": [
+        "default"
+      ],
+      "usd": "0.2037105",
+      "mean_call_s": 25.605,
+      "p95_call_s": 30.3333,
+      "created_at": "2026-12-14T19:20:18.938053+00:00",
+      "no_reuse_usd": "0.22334250"
+    },
+    {
+      "arm": "E",
+      "run_id": "90435357-26df-4a62-a363-a770d7887265",
+      "sample_sha256": "19c52976a56ad7d837105173c4dc82fb3d12420940543b8df0166a0abd0d4b85",
+      "lines": 100,
+      "batch_size": 20,
+      "slots": 3,
+      "scheduling": "rolling",
+      "seconds": 91.059,
+      "matches": 75,
+      "disagreements": 4,
+      "unflagged_disagreements": 4,
+      "policy_covered": 80,
+      "flagged": 28,
+      "abstentions": 21,
+      "errors": 0,
+      "attempts": 5,
+      "metered": 5,
+      "calls_by_size": {
+        "20": 5
+      },
+      "tokens": {
+        "input": 83618,
+        "ordinary": 15,
+        "cached": 8180,
+        "write_30m": 75423,
+        "write_12h": 0,
+        "output": 15299,
+        "reasoning": 419
+      },
+      "models": [
+        "gpt-6.1-terra"
+      ],
+      "tiers": [
+        "default"
+      ],
+      "usd": "0.17119775",
+      "mean_call_s": 45.804,
+      "p95_call_s": 52.6656,
+      "created_at": "2026-12-14T19:21:53.998933+00:00",
+      "no_reuse_usd": "0.18101375"
+    },
+    {
+      "arm": "F",
+      "run_id": "28d386cb-80ac-4634-92b5-abcc3656acf5",
+      "sample_sha256": "19c52976a56ad7d837105173c4dc82fb3d12420940543b8df0166a0abd0d4b85",
+      "lines": 100,
+      "batch_size": 5,
+      "slots": 6,
+      "scheduling": "rolling",
+      "seconds": 57.681,
+      "matches": 72,
+      "disagreements": 3,
+      "unflagged_disagreements": 3,
+      "policy_covered": 81,
+      "flagged": 31,
+      "abstentions": 25,
+      "errors": 0,
+      "attempts": 20,
+      "metered": 20,
+      "calls_by_size": {
+        "5": 20
+      },
+      "tokens": {
+        "input": 163450,
+        "ordinary": 60,
+        "cached": 163390,
+        "write_30m": 0,
+        "write_12h": 0,
+        "output": 17075,
+        "reasoning": 1362
+      },
+      "models": [
+        "gpt-6.1-terra"
+      ],
+      "tiers": [
+        "default"
+      ],
+      "usd": "0.0936045",
+      "mean_call_s": 15.144,
+      "p95_call_s": 18.2682,
+      "created_at": "2026-12-14T19:23:25.151415+00:00",
+      "no_reuse_usd": "0.28967250"
+    }
+  ]
+}

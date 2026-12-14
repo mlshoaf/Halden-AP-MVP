@@ -142,7 +142,7 @@ function render(job) {
   const info = {
     queued: "Waiting for the local worker. You can leave this page while the server runs.",
     running: "You can close this tab. Keep the server running to continue processing.",
-    pausing: "Finishing the current group of lines.",
+    pausing: "Finishing calls already in progress.",
     paused: "Completed lines are saved. Resuming sends pending lines to OpenAI and may incur charges.",
     complete: "The CSV includes all lines in input order. The review count includes abstentions, invalid inputs and errors."
   };

@@ -18,8 +18,9 @@ class Settings:
     model: str = "gpt-6.1-terra"
     reasoning_effort: str = "low"
     timeout: float = 45
-    concurrency: int = 4
+    concurrency: int = 7
     max_batch: int = 100
+    model_batch_size: int = 5
     results_db: Path = ROOT / "evaluation/results.sqlite"
 
     @classmethod
@@ -32,7 +33,8 @@ class Settings:
             model=os.getenv("OPENAI_MODEL", "gpt-6.1-terra"),
             reasoning_effort=os.getenv("OPENAI_REASONING_EFFORT", "low"),
             timeout=max(1, min(120, float(os.getenv("MODEL_TIMEOUT_SECONDS", "45")))),
-            concurrency=max(1, min(16, int(os.getenv("MODEL_CONCURRENCY", "4")))),
+            concurrency=max(1, min(16, int(os.getenv("MODEL_CONCURRENCY", "7")))),
+            model_batch_size=max(1, min(20, int(os.getenv("MODEL_BATCH_SIZE", "5")))),
             max_batch=max(1, min(100, int(os.getenv("MAX_BATCH_SIZE", "100")))),
             results_db=Path(os.getenv("AP_RESULTS_DB", str(ROOT / "evaluation/results.sqlite"))),
         )

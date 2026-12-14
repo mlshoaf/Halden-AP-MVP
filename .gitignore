@@ -21,3 +21,5 @@ pytest-cache-files-*/
 # Local exports from examples/submit_job.py
 /ap-results*.csv
 /*.csv.part
+
+evaluation/throughput-results*/

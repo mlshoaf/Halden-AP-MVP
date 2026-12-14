@@ -71,21 +71,29 @@ class OpenAIInterpreter:
         await self.client.aclose()
 
     async def interpret(self, line: InvoiceLine, chunks: list[PolicyChunk], history: list[dict]) -> Interpretation:
-        if not self.settings.api_key:
-            raise ProviderError("missing_api_key", "Restart python run.py and enter your key, or set OPENAI_API_KEY")
         context = {
             "policy_excerpts": [{"ref": c.ref, "title": c.title, "text": c.text} for c in chunks],
             "invoice": line.model_dump(mode="json"),
             self.history_context_key: history,
         }
+        output, data, digest = await self.request_facts(context, self.instructions, self.facts_type, 3000)
+        try:
+            facts = self.facts_type.model_validate_json(output)
+            return self.interpretation(facts, line, chunks, data, digest)
+        except (ValueError, KeyError, TypeError, AttributeError) as exc:
+            raise ProviderError("invalid_model_output", "Model returned invalid structured data") from exc
+
+    async def request_facts(self, context, instructions, response_type, budget, *, timeout=None):
+        if not self.settings.api_key:
+            raise ProviderError("missing_api_key", "Restart python run.py and enter your key, or set OPENAI_API_KEY")
         payload = {
             "model": self.settings.model,
             "store": False,
-            "input": [{"role": "system", "content": self.instructions},
+            "input": [{"role": "system", "content": instructions},
                       {"role": "user", "content": json.dumps(context, ensure_ascii=False)}],
             "text": {"format": {"type": "json_schema", "name": "ap_purchase_facts",
-                                 "strict": True, "schema": self.facts_type.model_json_schema()}},
-            "max_output_tokens": 3000,
+                                 "strict": True, "schema": response_type.model_json_schema()}},
+            "max_output_tokens": budget,
         }
         # Pair requests by all provider inputs except the experimental variable.
         # The payload has no headers or credentials.
@@ -95,7 +103,7 @@ class OpenAIInterpreter:
         for attempt in range(2):
             try:
                 response = await self.client.post(
-                    "https://api.openai.com/v1/responses", json=payload,
+                    "https://api.openai.com/v1/responses", json=payload, timeout=timeout or self.settings.timeout,
                     headers={"Authorization": "Bearer " + self.settings.api_key},
                 )
             except httpx.TimeoutException as exc:
@@ -138,7 +146,12 @@ class OpenAIInterpreter:
             if any(p.get("type") == "refusal" for p in parts):
                 raise ProviderError("model_refusal", "Model declined to interpret this line")
             output = "".join(p.get("text", "") for p in parts if p.get("type") == "output_text")
-            facts = self.facts_type.model_validate_json(output)
+            return output, data, request_sha256
+        except (ValueError, KeyError, TypeError, AttributeError) as exc:
+            raise ProviderError("invalid_model_output", "Invalid response envelope") from exc
+
+    def interpretation(self, facts, line, chunks, data, request_sha256):
+        try:
             allowed = {c.ref for c in chunks}
             if not facts.policy_refs or not set(facts.policy_refs).issubset(allowed):
                 raise ProviderError("invalid_model_evidence", "Model cited policy outside the retrieved context")

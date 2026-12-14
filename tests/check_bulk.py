@@ -1,23 +1,36 @@
 """Offline integration test at monthly scale, including the public HTTP client."""
 import csv
 import json
+import math
 import socket
 import threading
 import time
 from pathlib import Path
 from urllib.request import urlopen
 
+import httpx
 import uvicorn
 
 from ap_coder.api import create_app
 from ap_coder.config import ROOT, Settings
 from examples.submit_job import run
-from test_release import OfficeInterpreter
+from ap_coder.review import ReviewInterpreter
+from test_batching import answer, FACTS
 
 
 def exercise(tmp, size):
-    stub = OfficeInterpreter()
-    settings = Settings(cache_dir=tmp, results_db=tmp / "test.sqlite", concurrency=8)
+    calls = []
+
+    def handler(request):
+        context = json.loads(json.loads(request.content)["input"][1]["content"])
+        items = context["items"]
+        calls.append(len(items))
+        results = [{"index": item["index"], "facts": dict(FACTS, vendor_instruction=(
+            "Vendor note" in item["invoice"]["description"]))} for item in items]
+        return answer({"results": results[::-1]})
+
+    settings = Settings(cache_dir=tmp, results_db=tmp / "test.sqlite", api_key="offline")
+    stub = ReviewInterpreter(settings, httpx.MockTransport(handler))
     app = create_app(settings, stub)
     with socket.socket() as sock:
         sock.bind(("127.0.0.1", 0))
@@ -45,7 +58,7 @@ def exercise(tmp, size):
                 dest = source.with_suffix(".results.csv")
                 info = run(base, source, dest, preview=True)
                 assert info["valid"] == size - 1
-                calls = stub.calls
+                before = len(calls)
                 job = run(base, source, dest, interval=1)
                 assert job["total"] == job["completed"] == size
                 assert job["decided"] == size - 1 and job["invalid"] == 1 and job["errors"] == 0, job
@@ -59,7 +72,10 @@ def exercise(tmp, size):
                 with urlopen(base + job["results_url"] + "?limit=1000&offset=" + str(size - 1)) as response:
                     assert json.load(response)["results"][0]["input_index"] == size - 1
                 again = run(base, source, dest, interval=1)
-                assert again["job_id"] == job["job_id"] and stub.calls == calls + size - 1
+                assert again["job_id"] == job["job_id"]
+                assert job["requires_review"] == size // 2 + 1
+                assert len(calls) - before == math.ceil((size - 1) / settings.model_batch_size)
+                assert sum(calls[before:]) == size - 1
                 print("PASS", source.name, size, "positions, duplicate IDs, invalid row, pagination, safe retry", flush=True)
         finally:
             server.should_exit = True

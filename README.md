@@ -42,7 +42,7 @@ python examples/submit_job.py examples/request.json -o ap-results.csv
 | Optional validation | `POST /v2/jobs/preview` | Counts, sample rows and up to five invalid records. No model access needed. |
 | Submit once | `POST /v2/jobs` | HTTP 202 with `job_id`, `status_url`, `results_url`, `download_url` and a Location header. |
 | Check progress | `GET /v2/jobs/{job_id}` | Poll every few seconds for `status`, `completed`, `total`, `progress_pct`, errors and review count. |
-| Pause or resume | `POST /v2/jobs/{job_id}/pause` or `/resume` | Pause after the current group. Resume unfinished lines explicitly. |
+| Pause or resume | `POST /v2/jobs/{job_id}/pause` or `/resume` | Pause after calls in flight finish. Resume unfinished lines explicitly. |
 | Collect CSV | `GET /v2/jobs/{job_id}/export.csv` | One CSV when complete. Earlier requests return HTTP 409. |
 | Collect JSON | `GET /v2/runs/{job_id}/results?limit=1000&offset=0` | Fetch successive pages. Increment offset by the number returned. Each row includes input, status, input errors and the coding result when available. |
 
@@ -50,7 +50,24 @@ Use `Content-Type: application/json` or `text/csv` (raw bytes). Send an `Idempot
 
 **Validation and recovery.** Bad structure returns 422, an unsupported media type 415, excess size 413 and missing model configuration for valid rows 503. Individual validation failures become `input_invalid` rows and skip inference. Match by zero-based `input_index` even when invoice IDs repeat. CSV cells resembling spreadsheet formulas have a protective apostrophe. Use the JSON results for unescaped values.
 
-Jobs move from `queued` to `running` to `complete`. If a job is `pausing`, wait for `paused` or `complete`. For a paused job, inspect `message`, correct provider issues, then resume under the same model, reasoning, code and policy. Completed groups are saved. A crash may require repeating in-flight calls. Inspect error and review fields even at 100%.
+Jobs move from `queued` to `running` to `complete`. If a job is `pausing`, wait for `paused` or `complete`. For a paused job, inspect `message`, correct provider issues, then resume under the same batch size, model, reasoning, code and policy. Completed groups are saved. A crash may require repeating in-flight calls. Inspect error and review fields even at 100%.
+
+### Configure outbound calls
+
+**Bulk default** is five lines per call and six concurrent calls, chosen after [six live experiments](THROUGHPUT.md). The bulk worker [refills slots as calls complete](ap_coder/dispatch.py). Each [multi-line request](ap_coder/batching.py) shares repeated excerpts. Every line retains its own allowed references, examples, position and evidence. Python validates each quote and policy reference, then applies the same accounting checks as the synchronous service. Outputs are restored to input order before export.
+
+- `MODEL_BATCH_SIZE` controls lines per outbound call for jobs only, from 1 to 20. Set it to 1 for independent calls. The synchronous API always uses independent calls.
+- `MODEL_CONCURRENCY` controls total model slots, from 1 to 16. Bulk jobs reserve one slot for interactive work when possible. For example, 7 slots allow six bulk calls. The configured `MAX_BATCH_SIZE` also caps bulk slots. Provider rate limits still apply.
+- A missing, duplicate or unsupported item gets one individual fallback. A truncated or unalignable response triggers individual fallback for affected lines. Malformed output can therefore raise costs. A provider refusal is a reviewable error. Provider access, billing or availability failures pause the job.
+- Shared-call tokens are allocated across lines for display. Use the benchmark runner’s per-request logs for cost analysis, including unsuccessful responses with reported usage. Per-line time includes the shared call and should not be summed.
+
+A fresh checkout uses these settings automatically. To override prior settings in PowerShell, set the options before starting. Environment settings take priority over an existing `.env`. Stop any previous instance on that port first.
+
+```powershell
+$env:MODEL_BATCH_SIZE = "5"
+$env:MODEL_CONCURRENCY = "7"
+python run.py
+```
 
 ## Call the synchronous API
 
@@ -100,12 +117,12 @@ The model's separate `model_confidence` and `model_rationale` describe its purch
 | `GET /v2/runs/{run_id}/export.csv` | Download all rows with recommendations, reasons and model diagnostics. |
 | `POST /v2/audit` | Compare [labeled lines](examples/gold-audit-request.json) to their historical postings. The classifier receives neither target column. |
 
-See the [request schema](specs/request.schema.json), [v2 response schema](specs/review-response.schema.json) and [running OpenAPI specification](http://127.0.0.1:8000/openapi.json). The synchronous response contract remains 0.5 in release 0.6. Use `/v2/code` for coding. This version removes the deprecated v1 route, the duplicate initial decision and second-assessment fields. Existing saved runs remain readable.
+See the [request schema](specs/request.schema.json), [v2 response schema](specs/review-response.schema.json) and [running OpenAPI specification](http://127.0.0.1:8000/openapi.json). The synchronous response contract remains 0.5 in release 0.7. Use `/v2/code` for coding. This version removes the deprecated v1 route, the duplicate initial decision and second-assessment fields. Existing saved runs remain readable.
 
 ## Design and limits
 
 1. [Retrieval](ap_coder/retrieval.py) selects dated passages from [policy v7](policy.md) using full-text search and purchase cues. It supplies at most three similar, earlier invoices from the indexed [history](ap_history.csv). The policy governs. Human postings can contain mistakes.
-2. [The interpreter](ap_coder/provider.py) uses OpenAI to turn descriptions into structured purchase facts. [The review pipeline](ap_coder/review.py) checks evidence and distinguishes uncertainties that change a decision from immaterial details. The default is `gpt-6.1-terra`, low reasoning, single pass. It had the highest historical agreement among the four individual configurations tested and avoided the evidence failures observed with Luna. Each line gets one assessment. A transient provider error can trigger a transport retry.
+2. [The interpreter](ap_coder/provider.py) uses OpenAI to turn descriptions into structured purchase facts. [The review pipeline](ap_coder/review.py) checks evidence and distinguishes uncertainties that change a decision from immaterial details. The default is `gpt-6.1-terra`, low reasoning, single pass. It had the highest historical agreement among the four individual configurations tested and avoided the evidence failures observed with Luna. Each valid line receives a single assessment under normal operation. Transient errors can trigger a transport retry.
 3. [Rules](ap_coder/rules.py) apply amounts, dates, exceptions and mandatory controls in Python. [The rule catalog](RULES.md) records assumptions, including inclusive service dates and conservative credit treatment. Earlier text-recognition experiments are outside the v2 coding path. Policy changes require review of the pinned policy and rules together.
 4. [The API](ap_coder/api.py) saves requests and results through [SQLite](ap_coder/results.py) in `evaluation/results.sqlite`. Each synchronous submission creates a new run. Incoming lines do not change posted vendor history.
 

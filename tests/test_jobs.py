@@ -23,7 +23,7 @@ SAMPLE = (ROOT / "ap_coder/web/sample-invoices.csv").read_bytes()
 
 @pytest.fixture
 def config(tmp_path):
-    return Settings(results_db=tmp_path / "bulk.sqlite", cache_dir=tmp_path, concurrency=3)
+    return Settings(results_db=tmp_path / "bulk.sqlite", cache_dir=tmp_path, concurrency=3, model_batch_size=1)
 
 
 @pytest.fixture
