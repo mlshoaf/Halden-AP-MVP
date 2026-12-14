@@ -1,0 +1,56 @@
+{
+  "contract_version": "0.2",
+  "ruleset_version": "0.2.0",
+  "request_id": "illustrative-02_chairs_review",
+  "results": [
+    {
+      "input_index": 0,
+      "invoice_id": "PH1-CHAIRS",
+      "status": "decided",
+      "account": "6800",
+      "candidate_accounts": [],
+      "confidence": {
+        "level": "high",
+        "basis": [
+          "Office furniture unit cost USD 1,376.68 is below USD 5,000; the USD 27,533.60 line requires amount review despite a supported account."
+        ]
+      },
+      "decision_source": "rules",
+      "requires_review": true,
+      "review_reasons": [
+        "over_limit"
+      ],
+      "explanation": "Office furniture unit cost USD 1,376.68 is below USD 5,000; the USD 27,533.60 line requires amount review despite a supported account.",
+      "policy_refs": [
+        "2.12",
+        "3.1",
+        "3.2",
+        "A.1",
+        "6.2"
+      ],
+      "matched_rule_ids": [
+        "REC-OFFICE",
+        "AC-OFFICE",
+        "CAP-UNIT",
+        "MEM-CAP",
+        "RV-LARGE"
+      ],
+      "missing_information": [],
+      "evidence": {
+        "policy_version": "7",
+        "policy_sha256": "08370f131234fb1ca99b35b6257e35373067aba5f1a5fbbeb1bc9af199a66771",
+        "vendor_status": "known_from_snapshot",
+        "input_quotes": [
+          "Executive leather chairs for office supervisors"
+        ],
+        "history_invoice_ids": [],
+        "model": null,
+        "usage": {
+          "input_tokens": 0,
+          "output_tokens": 0,
+          "cached_input_tokens": 0
+        }
+      }
+    }
+  ]
+}

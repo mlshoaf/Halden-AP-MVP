@@ -1,0 +1,15 @@
+{
+  "phase": 1,
+  "ruleset_version": "0.2.0",
+  "contract_version": "0.2",
+  "reviewer": "Matt",
+  "approved_on": "2026-12-11",
+  "timezone": "America/Guatemala",
+  "revised_assumptions": [
+    "ASM-DATES",
+    "ASM-ADVANCE",
+    "ASM-CREDITS"
+  ],
+  "scope": "Business specification, confidence rubric and API contract. Approval does not claim completed runtime integration, measured accuracy or production approval.",
+  "catalog_sha256": "26cd90a03c422744428160017c76d0650bfe8e0128f7f1075f73cc3dd4f7e632"
+}

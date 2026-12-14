@@ -1,0 +1,61 @@
+{
+  "contract_version": "0.2",
+  "ruleset_version": "0.2.0",
+  "request_id": "illustrative-09_partial_batch_error",
+  "results": [
+    {
+      "input_index": 0,
+      "invoice_id": "PH1-TRAINING",
+      "status": "decided",
+      "account": "6900",
+      "candidate_accounts": [],
+      "confidence": {
+        "level": "high",
+        "basis": [
+          "The purchase explicitly identifies employee training; no material classification fact is missing."
+        ]
+      },
+      "decision_source": "rules",
+      "requires_review": false,
+      "review_reasons": [],
+      "explanation": "The purchase explicitly identifies employee training; no material classification fact is missing.",
+      "policy_refs": [
+        "2.13",
+        "6.1"
+      ],
+      "matched_rule_ids": [
+        "REC-TRAINING",
+        "AC-TRAINING",
+        "RV-SMALL"
+      ],
+      "missing_information": [],
+      "evidence": {
+        "policy_version": "7",
+        "policy_sha256": "08370f131234fb1ca99b35b6257e35373067aba5f1a5fbbeb1bc9af199a66771",
+        "vendor_status": "known_from_snapshot",
+        "input_quotes": [
+          "Employee fall-protection user training"
+        ],
+        "history_invoice_ids": [],
+        "model": null,
+        "usage": {
+          "input_tokens": 0,
+          "output_tokens": 0,
+          "cached_input_tokens": 0
+        }
+      }
+    },
+    {
+      "input_index": 1,
+      "invoice_id": "PH1-ERROR",
+      "status": "error",
+      "requires_review": true,
+      "review_reasons": [
+        "processing_error"
+      ],
+      "error_code": "provider_billing",
+      "message": "Provider credits are exhausted; update billing before retrying.",
+      "retryable": false
+    }
+  ]
+}

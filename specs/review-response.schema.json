@@ -1,0 +1,1532 @@
+{
+  "$defs": {
+    "Candidate": {
+      "additionalProperties": false,
+      "properties": {
+        "account": {
+          "enum": [
+            "1400",
+            "1500",
+            "5100",
+            "5200",
+            "5300",
+            "6100",
+            "6200",
+            "6300",
+            "6400",
+            "6500",
+            "6600",
+            "6650",
+            "6700",
+            "6800",
+            "6900"
+          ],
+          "title": "Account",
+          "type": "string"
+        },
+        "basis": {
+          "maxLength": 1000,
+          "minLength": 1,
+          "title": "Basis",
+          "type": "string"
+        },
+        "policy_refs": {
+          "items": {
+            "pattern": "^(?:[1-6]\\.[0-9]+|A\\.[12])$",
+            "type": "string"
+          },
+          "minItems": 1,
+          "title": "Policy Refs",
+          "type": "array"
+        }
+      },
+      "required": [
+        "account",
+        "basis",
+        "policy_refs"
+      ],
+      "title": "Candidate",
+      "type": "object"
+    },
+    "DecisionEvidence": {
+      "additionalProperties": false,
+      "properties": {
+        "policy_version": {
+          "const": "7",
+          "title": "Policy Version",
+          "type": "string"
+        },
+        "policy_sha256": {
+          "pattern": "^[a-f0-9]{64}$",
+          "title": "Policy Sha256",
+          "type": "string"
+        },
+        "vendor_status": {
+          "enum": [
+            "known_from_snapshot",
+            "no_prior_in_snapshot",
+            "unknown"
+          ],
+          "title": "Vendor Status",
+          "type": "string"
+        },
+        "input_quotes": {
+          "items": {
+            "maxLength": 1000,
+            "minLength": 1,
+            "type": "string"
+          },
+          "maxItems": 8,
+          "minItems": 1,
+          "title": "Input Quotes",
+          "type": "array"
+        },
+        "history_invoice_ids": {
+          "items": {
+            "type": "string"
+          },
+          "title": "History Invoice Ids",
+          "type": "array"
+        },
+        "model": {
+          "anyOf": [
+            {
+              "maxLength": 1000,
+              "minLength": 1,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Model"
+        },
+        "usage": {
+          "$ref": "#/$defs/TokenUsage"
+        }
+      },
+      "required": [
+        "policy_version",
+        "policy_sha256",
+        "vendor_status",
+        "input_quotes",
+        "history_invoice_ids",
+        "model",
+        "usage"
+      ],
+      "title": "DecisionEvidence",
+      "type": "object"
+    },
+    "DecisionSnapshot": {
+      "additionalProperties": false,
+      "properties": {
+        "input_index": {
+          "minimum": 0,
+          "title": "Input Index",
+          "type": "integer"
+        },
+        "invoice_id": {
+          "maxLength": 1000,
+          "minLength": 1,
+          "title": "Invoice Id",
+          "type": "string"
+        },
+        "status": {
+          "enum": [
+            "decided",
+            "abstained"
+          ],
+          "title": "Status",
+          "type": "string"
+        },
+        "account": {
+          "anyOf": [
+            {
+              "enum": [
+                "1400",
+                "1500",
+                "5100",
+                "5200",
+                "5300",
+                "6100",
+                "6200",
+                "6300",
+                "6400",
+                "6500",
+                "6600",
+                "6650",
+                "6700",
+                "6800",
+                "6900"
+              ],
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Account"
+        },
+        "candidate_accounts": {
+          "items": {
+            "$ref": "#/$defs/Candidate"
+          },
+          "maxItems": 3,
+          "title": "Candidate Accounts",
+          "type": "array"
+        },
+        "confidence": {
+          "$ref": "#/$defs/FiveConfidence"
+        },
+        "decision_source": {
+          "enum": [
+            "rules",
+            "model_assisted"
+          ],
+          "title": "Decision Source",
+          "type": "string"
+        },
+        "requires_review": {
+          "title": "Requires Review",
+          "type": "boolean"
+        },
+        "review_reasons": {
+          "items": {
+            "enum": [
+              "over_limit",
+              "new_vendor",
+              "capital_or_prepaid",
+              "no_account",
+              "vendor_instruction",
+              "entertainment_limit",
+              "insufficient_information",
+              "ambiguous_classification",
+              "unrecognized_description"
+            ],
+            "type": "string"
+          },
+          "title": "Review Reasons",
+          "type": "array"
+        },
+        "explanation": {
+          "maxLength": 1000,
+          "minLength": 1,
+          "title": "Explanation",
+          "type": "string"
+        },
+        "policy_refs": {
+          "items": {
+            "pattern": "^(?:[1-6]\\.[0-9]+|A\\.[12])$",
+            "type": "string"
+          },
+          "minItems": 1,
+          "title": "Policy Refs",
+          "type": "array"
+        },
+        "matched_rule_ids": {
+          "items": {
+            "type": "string"
+          },
+          "minItems": 1,
+          "title": "Matched Rule Ids",
+          "type": "array"
+        },
+        "missing_information": {
+          "items": {
+            "$ref": "#/$defs/InformationGap"
+          },
+          "title": "Missing Information",
+          "type": "array"
+        },
+        "evidence": {
+          "$ref": "#/$defs/DecisionEvidence"
+        },
+        "materiality_checks": {
+          "items": {
+            "$ref": "#/$defs/MaterialityFinding"
+          },
+          "title": "Materiality Checks",
+          "type": "array"
+        }
+      },
+      "required": [
+        "input_index",
+        "invoice_id",
+        "status",
+        "account",
+        "candidate_accounts",
+        "confidence",
+        "decision_source",
+        "requires_review",
+        "review_reasons",
+        "explanation",
+        "policy_refs",
+        "matched_rule_ids",
+        "missing_information",
+        "evidence"
+      ],
+      "title": "DecisionSnapshot",
+      "type": "object"
+    },
+    "DiagnosticFacts": {
+      "additionalProperties": false,
+      "description": "The model assesses purchase substance. The rules assign the account separately.",
+      "properties": {
+        "nature": {
+          "enum": [
+            "raw_material",
+            "component",
+            "freight_in",
+            "freight_out",
+            "repair",
+            "plant_equipment",
+            "office_equipment",
+            "software",
+            "professional",
+            "travel",
+            "utilities",
+            "insurance",
+            "marketing",
+            "training",
+            "recruiting",
+            "entertainment",
+            "conference_registration",
+            "conference_booth",
+            "conference_travel",
+            "customs",
+            "asset_service",
+            "improvement",
+            "no_account",
+            "unknown"
+          ],
+          "title": "Nature",
+          "type": "string"
+        },
+        "useful_life_over_year": {
+          "anyOf": [
+            {
+              "type": "boolean"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Useful Life Over Year"
+        },
+        "asset_is_capitalized": {
+          "anyOf": [
+            {
+              "type": "boolean"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Asset Is Capitalized"
+        },
+        "attendee_count": {
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Attendee Count"
+        },
+        "advance_payment": {
+          "anyOf": [
+            {
+              "type": "boolean"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Advance Payment"
+        },
+        "vendor_instruction": {
+          "title": "Vendor Instruction",
+          "type": "boolean"
+        },
+        "uncertain": {
+          "title": "Uncertain",
+          "type": "boolean"
+        },
+        "missing_information": {
+          "items": {
+            "type": "string"
+          },
+          "title": "Missing Information",
+          "type": "array"
+        },
+        "evidence_quotes": {
+          "items": {
+            "type": "string"
+          },
+          "title": "Evidence Quotes",
+          "type": "array"
+        },
+        "policy_refs": {
+          "items": {
+            "type": "string"
+          },
+          "title": "Policy Refs",
+          "type": "array"
+        },
+        "purchase_summary": {
+          "title": "Purchase Summary",
+          "type": "string"
+        },
+        "support_kind": {
+          "enum": [
+            "direct",
+            "interpreted"
+          ],
+          "title": "Support Kind",
+          "type": "string"
+        },
+        "uncertainties": {
+          "items": {
+            "$ref": "#/$defs/Uncertainty"
+          },
+          "maxItems": 12,
+          "title": "Uncertainties",
+          "type": "array"
+        },
+        "model_rationale": {
+          "maxLength": 500,
+          "minLength": 1,
+          "title": "Model Rationale",
+          "type": "string"
+        },
+        "model_confidence": {
+          "maximum": 5,
+          "minimum": 1,
+          "title": "Model Confidence",
+          "type": "integer"
+        }
+      },
+      "required": [
+        "nature",
+        "useful_life_over_year",
+        "asset_is_capitalized",
+        "attendee_count",
+        "advance_payment",
+        "vendor_instruction",
+        "uncertain",
+        "missing_information",
+        "evidence_quotes",
+        "policy_refs",
+        "purchase_summary",
+        "support_kind",
+        "uncertainties",
+        "model_rationale",
+        "model_confidence"
+      ],
+      "title": "DiagnosticFacts",
+      "type": "object"
+    },
+    "FiveConfidence": {
+      "additionalProperties": false,
+      "properties": {
+        "level": {
+          "maximum": 5,
+          "minimum": 1,
+          "title": "Level",
+          "type": "integer"
+        },
+        "label": {
+          "enum": [
+            "directly_supported",
+            "supported_interpretation",
+            "conditional",
+            "competing_treatments",
+            "insufficient_evidence"
+          ],
+          "title": "Label",
+          "type": "string"
+        },
+        "basis": {
+          "items": {
+            "maxLength": 1000,
+            "minLength": 1,
+            "type": "string"
+          },
+          "maxItems": 8,
+          "minItems": 1,
+          "title": "Basis",
+          "type": "array"
+        }
+      },
+      "required": [
+        "level",
+        "label",
+        "basis"
+      ],
+      "title": "FiveConfidence",
+      "type": "object"
+    },
+    "InformationGap": {
+      "additionalProperties": false,
+      "properties": {
+        "field": {
+          "maxLength": 1000,
+          "minLength": 1,
+          "title": "Field",
+          "type": "string"
+        },
+        "affects": {
+          "enum": [
+            "account",
+            "review_control"
+          ],
+          "title": "Affects",
+          "type": "string"
+        },
+        "question": {
+          "maxLength": 1000,
+          "minLength": 1,
+          "title": "Question",
+          "type": "string"
+        }
+      },
+      "required": [
+        "field",
+        "affects",
+        "question"
+      ],
+      "title": "InformationGap",
+      "type": "object"
+    },
+    "MaterialityFinding": {
+      "additionalProperties": false,
+      "properties": {
+        "field": {
+          "enum": [
+            "purchase_nature",
+            "purchase_use",
+            "service_period",
+            "advance_payment",
+            "useful_life_over_year",
+            "asset_is_capitalized",
+            "attendee_count",
+            "original_treatment",
+            "mixed_purchase",
+            "other"
+          ],
+          "title": "Field",
+          "type": "string"
+        },
+        "question": {
+          "maxLength": 1000,
+          "minLength": 1,
+          "title": "Question",
+          "type": "string"
+        },
+        "outcome": {
+          "enum": [
+            "not_material",
+            "resolved",
+            "account",
+            "review_control"
+          ],
+          "title": "Outcome",
+          "type": "string"
+        },
+        "explanation": {
+          "maxLength": 1000,
+          "minLength": 1,
+          "title": "Explanation",
+          "type": "string"
+        },
+        "policy_refs": {
+          "items": {
+            "pattern": "^(?:[1-6]\\.[0-9]+|A\\.[12])$",
+            "type": "string"
+          },
+          "minItems": 1,
+          "title": "Policy Refs",
+          "type": "array"
+        }
+      },
+      "required": [
+        "field",
+        "question",
+        "outcome",
+        "explanation",
+        "policy_refs"
+      ],
+      "title": "MaterialityFinding",
+      "type": "object"
+    },
+    "PipelineAudit": {
+      "additionalProperties": false,
+      "properties": {
+        "pipeline_version": {
+          "default": "selective-1",
+          "enum": [
+            "verified-materiality-1",
+            "policy-coverage-2",
+            "diagnostics-1",
+            "selective-1"
+          ],
+          "title": "Pipeline Version",
+          "type": "string"
+        },
+        "materiality_version": {
+          "default": "materiality-2",
+          "enum": [
+            "materiality-1",
+            "materiality-2"
+          ],
+          "title": "Materiality Version",
+          "type": "string"
+        },
+        "mode": {
+          "enum": [
+            "single",
+            "two_pass"
+          ],
+          "title": "Mode",
+          "type": "string"
+        },
+        "input_sha256": {
+          "pattern": "^[a-f0-9]{64}$",
+          "title": "Input Sha256",
+          "type": "string"
+        },
+        "initial_facts": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/DiagnosticFacts"
+            },
+            {
+              "$ref": "#/$defs/ReviewFacts"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Initial Facts"
+        },
+        "initial_request_sha256": {
+          "anyOf": [
+            {
+              "pattern": "^[a-f0-9]{64}$",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Initial Request Sha256"
+        },
+        "initial_reasoning_tokens": {
+          "anyOf": [
+            {
+              "minimum": 0,
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Initial Reasoning Tokens"
+        },
+        "initial_cache_write_tokens": {
+          "anyOf": [
+            {
+              "minimum": 0,
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Initial Cache Write Tokens"
+        },
+        "initial_cache_write_12h_tokens": {
+          "anyOf": [
+            {
+              "minimum": 0,
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Initial Cache Write 12H Tokens"
+        },
+        "initial_service_tier": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Initial Service Tier"
+        },
+        "initial_decision": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/DecisionSnapshot"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "verification_facts": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/VerificationFacts"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "verification_status": {
+          "default": "not_requested",
+          "enum": [
+            "not_requested",
+            "confirmed",
+            "revised",
+            "unresolved",
+            "failed"
+          ],
+          "title": "Verification Status",
+          "type": "string"
+        },
+        "initial_policy_refs": {
+          "items": {
+            "pattern": "^(?:[1-6]\\.[0-9]+|A\\.[12])$",
+            "type": "string"
+          },
+          "title": "Initial Policy Refs",
+          "type": "array"
+        },
+        "verification_policy_refs": {
+          "items": {
+            "pattern": "^(?:[1-6]\\.[0-9]+|A\\.[12])$",
+            "type": "string"
+          },
+          "title": "Verification Policy Refs",
+          "type": "array"
+        },
+        "initial_usage": {
+          "$ref": "#/$defs/TokenUsage"
+        },
+        "verification_usage": {
+          "$ref": "#/$defs/TokenUsage"
+        },
+        "initial_elapsed_ms": {
+          "default": 0,
+          "minimum": 0,
+          "title": "Initial Elapsed Ms",
+          "type": "number"
+        },
+        "verification_elapsed_ms": {
+          "default": 0,
+          "minimum": 0,
+          "title": "Verification Elapsed Ms",
+          "type": "number"
+        },
+        "verification_model": {
+          "anyOf": [
+            {
+              "maxLength": 1000,
+              "minLength": 1,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Verification Model"
+        },
+        "error": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/ProposedError"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        }
+      },
+      "required": [
+        "mode",
+        "input_sha256"
+      ],
+      "title": "PipelineAudit",
+      "type": "object"
+    },
+    "ProposedError": {
+      "additionalProperties": false,
+      "properties": {
+        "input_index": {
+          "minimum": 0,
+          "title": "Input Index",
+          "type": "integer"
+        },
+        "invoice_id": {
+          "maxLength": 1000,
+          "minLength": 1,
+          "title": "Invoice Id",
+          "type": "string"
+        },
+        "status": {
+          "const": "error",
+          "title": "Status",
+          "type": "string"
+        },
+        "requires_review": {
+          "const": true,
+          "title": "Requires Review",
+          "type": "boolean"
+        },
+        "review_reasons": {
+          "items": {
+            "const": "processing_error",
+            "type": "string"
+          },
+          "maxItems": 1,
+          "minItems": 1,
+          "title": "Review Reasons",
+          "type": "array"
+        },
+        "error_code": {
+          "enum": [
+            "missing_api_key",
+            "model_timeout",
+            "line_timeout",
+            "model_unavailable",
+            "provider_authentication",
+            "provider_billing",
+            "provider_request",
+            "model_incomplete",
+            "model_refusal",
+            "invalid_model_output",
+            "invalid_model_evidence",
+            "policy_evidence_error"
+          ],
+          "title": "Error Code",
+          "type": "string"
+        },
+        "message": {
+          "maxLength": 1000,
+          "minLength": 1,
+          "title": "Message",
+          "type": "string"
+        },
+        "retryable": {
+          "title": "Retryable",
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "input_index",
+        "invoice_id",
+        "status",
+        "requires_review",
+        "review_reasons",
+        "error_code",
+        "message",
+        "retryable"
+      ],
+      "title": "ProposedError",
+      "type": "object"
+    },
+    "ReviewDecision": {
+      "additionalProperties": false,
+      "properties": {
+        "input_index": {
+          "minimum": 0,
+          "title": "Input Index",
+          "type": "integer"
+        },
+        "invoice_id": {
+          "maxLength": 1000,
+          "minLength": 1,
+          "title": "Invoice Id",
+          "type": "string"
+        },
+        "status": {
+          "enum": [
+            "decided",
+            "abstained"
+          ],
+          "title": "Status",
+          "type": "string"
+        },
+        "account": {
+          "anyOf": [
+            {
+              "enum": [
+                "1400",
+                "1500",
+                "5100",
+                "5200",
+                "5300",
+                "6100",
+                "6200",
+                "6300",
+                "6400",
+                "6500",
+                "6600",
+                "6650",
+                "6700",
+                "6800",
+                "6900"
+              ],
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Account"
+        },
+        "candidate_accounts": {
+          "items": {
+            "$ref": "#/$defs/Candidate"
+          },
+          "maxItems": 3,
+          "title": "Candidate Accounts",
+          "type": "array"
+        },
+        "confidence": {
+          "$ref": "#/$defs/FiveConfidence"
+        },
+        "decision_source": {
+          "enum": [
+            "rules",
+            "model_assisted"
+          ],
+          "title": "Decision Source",
+          "type": "string"
+        },
+        "requires_review": {
+          "title": "Requires Review",
+          "type": "boolean"
+        },
+        "review_reasons": {
+          "items": {
+            "enum": [
+              "over_limit",
+              "new_vendor",
+              "capital_or_prepaid",
+              "no_account",
+              "vendor_instruction",
+              "entertainment_limit",
+              "insufficient_information",
+              "ambiguous_classification",
+              "unrecognized_description"
+            ],
+            "type": "string"
+          },
+          "title": "Review Reasons",
+          "type": "array"
+        },
+        "explanation": {
+          "maxLength": 1000,
+          "minLength": 1,
+          "title": "Explanation",
+          "type": "string"
+        },
+        "policy_refs": {
+          "items": {
+            "pattern": "^(?:[1-6]\\.[0-9]+|A\\.[12])$",
+            "type": "string"
+          },
+          "minItems": 1,
+          "title": "Policy Refs",
+          "type": "array"
+        },
+        "matched_rule_ids": {
+          "items": {
+            "type": "string"
+          },
+          "minItems": 1,
+          "title": "Matched Rule Ids",
+          "type": "array"
+        },
+        "missing_information": {
+          "items": {
+            "$ref": "#/$defs/InformationGap"
+          },
+          "title": "Missing Information",
+          "type": "array"
+        },
+        "evidence": {
+          "$ref": "#/$defs/DecisionEvidence"
+        },
+        "materiality_checks": {
+          "items": {
+            "$ref": "#/$defs/MaterialityFinding"
+          },
+          "title": "Materiality Checks",
+          "type": "array"
+        },
+        "audit": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/PipelineAudit"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        }
+      },
+      "required": [
+        "input_index",
+        "invoice_id",
+        "status",
+        "account",
+        "candidate_accounts",
+        "confidence",
+        "decision_source",
+        "requires_review",
+        "review_reasons",
+        "explanation",
+        "policy_refs",
+        "matched_rule_ids",
+        "missing_information",
+        "evidence"
+      ],
+      "title": "ReviewDecision",
+      "type": "object"
+    },
+    "ReviewError": {
+      "additionalProperties": false,
+      "properties": {
+        "input_index": {
+          "minimum": 0,
+          "title": "Input Index",
+          "type": "integer"
+        },
+        "invoice_id": {
+          "maxLength": 1000,
+          "minLength": 1,
+          "title": "Invoice Id",
+          "type": "string"
+        },
+        "status": {
+          "const": "error",
+          "title": "Status",
+          "type": "string"
+        },
+        "requires_review": {
+          "const": true,
+          "title": "Requires Review",
+          "type": "boolean"
+        },
+        "review_reasons": {
+          "items": {
+            "const": "processing_error",
+            "type": "string"
+          },
+          "maxItems": 1,
+          "minItems": 1,
+          "title": "Review Reasons",
+          "type": "array"
+        },
+        "error_code": {
+          "enum": [
+            "missing_api_key",
+            "model_timeout",
+            "line_timeout",
+            "model_unavailable",
+            "provider_authentication",
+            "provider_billing",
+            "provider_request",
+            "model_incomplete",
+            "model_refusal",
+            "invalid_model_output",
+            "invalid_model_evidence",
+            "policy_evidence_error"
+          ],
+          "title": "Error Code",
+          "type": "string"
+        },
+        "message": {
+          "maxLength": 1000,
+          "minLength": 1,
+          "title": "Message",
+          "type": "string"
+        },
+        "retryable": {
+          "title": "Retryable",
+          "type": "boolean"
+        },
+        "audit": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/PipelineAudit"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        }
+      },
+      "required": [
+        "input_index",
+        "invoice_id",
+        "status",
+        "requires_review",
+        "review_reasons",
+        "error_code",
+        "message",
+        "retryable"
+      ],
+      "title": "ReviewError",
+      "type": "object"
+    },
+    "ReviewFacts": {
+      "additionalProperties": false,
+      "properties": {
+        "nature": {
+          "enum": [
+            "raw_material",
+            "component",
+            "freight_in",
+            "freight_out",
+            "repair",
+            "plant_equipment",
+            "office_equipment",
+            "software",
+            "professional",
+            "travel",
+            "utilities",
+            "insurance",
+            "marketing",
+            "training",
+            "recruiting",
+            "entertainment",
+            "conference_registration",
+            "conference_booth",
+            "conference_travel",
+            "customs",
+            "asset_service",
+            "improvement",
+            "no_account",
+            "unknown"
+          ],
+          "title": "Nature",
+          "type": "string"
+        },
+        "useful_life_over_year": {
+          "anyOf": [
+            {
+              "type": "boolean"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Useful Life Over Year"
+        },
+        "asset_is_capitalized": {
+          "anyOf": [
+            {
+              "type": "boolean"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Asset Is Capitalized"
+        },
+        "attendee_count": {
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Attendee Count"
+        },
+        "advance_payment": {
+          "anyOf": [
+            {
+              "type": "boolean"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Advance Payment"
+        },
+        "vendor_instruction": {
+          "title": "Vendor Instruction",
+          "type": "boolean"
+        },
+        "uncertain": {
+          "title": "Uncertain",
+          "type": "boolean"
+        },
+        "missing_information": {
+          "items": {
+            "type": "string"
+          },
+          "title": "Missing Information",
+          "type": "array"
+        },
+        "evidence_quotes": {
+          "items": {
+            "type": "string"
+          },
+          "title": "Evidence Quotes",
+          "type": "array"
+        },
+        "policy_refs": {
+          "items": {
+            "type": "string"
+          },
+          "title": "Policy Refs",
+          "type": "array"
+        },
+        "purchase_summary": {
+          "title": "Purchase Summary",
+          "type": "string"
+        },
+        "support_kind": {
+          "enum": [
+            "direct",
+            "interpreted"
+          ],
+          "title": "Support Kind",
+          "type": "string"
+        },
+        "uncertainties": {
+          "items": {
+            "$ref": "#/$defs/Uncertainty"
+          },
+          "maxItems": 12,
+          "title": "Uncertainties",
+          "type": "array"
+        }
+      },
+      "required": [
+        "nature",
+        "useful_life_over_year",
+        "asset_is_capitalized",
+        "attendee_count",
+        "advance_payment",
+        "vendor_instruction",
+        "uncertain",
+        "missing_information",
+        "evidence_quotes",
+        "policy_refs",
+        "purchase_summary",
+        "support_kind",
+        "uncertainties"
+      ],
+      "title": "ReviewFacts",
+      "type": "object"
+    },
+    "TokenUsage": {
+      "additionalProperties": false,
+      "properties": {
+        "input_tokens": {
+          "default": 0,
+          "minimum": 0,
+          "title": "Input Tokens",
+          "type": "integer"
+        },
+        "output_tokens": {
+          "default": 0,
+          "minimum": 0,
+          "title": "Output Tokens",
+          "type": "integer"
+        },
+        "cached_input_tokens": {
+          "default": 0,
+          "minimum": 0,
+          "title": "Cached Input Tokens",
+          "type": "integer"
+        }
+      },
+      "title": "TokenUsage",
+      "type": "object"
+    },
+    "Uncertainty": {
+      "additionalProperties": false,
+      "properties": {
+        "field": {
+          "enum": [
+            "purchase_nature",
+            "purchase_use",
+            "service_period",
+            "advance_payment",
+            "useful_life_over_year",
+            "asset_is_capitalized",
+            "attendee_count",
+            "original_treatment",
+            "mixed_purchase",
+            "other"
+          ],
+          "title": "Field",
+          "type": "string"
+        },
+        "question": {
+          "maxLength": 1000,
+          "minLength": 1,
+          "title": "Question",
+          "type": "string"
+        }
+      },
+      "required": [
+        "field",
+        "question"
+      ],
+      "title": "Uncertainty",
+      "type": "object"
+    },
+    "VerificationFacts": {
+      "additionalProperties": false,
+      "properties": {
+        "nature": {
+          "enum": [
+            "raw_material",
+            "component",
+            "freight_in",
+            "freight_out",
+            "repair",
+            "plant_equipment",
+            "office_equipment",
+            "software",
+            "professional",
+            "travel",
+            "utilities",
+            "insurance",
+            "marketing",
+            "training",
+            "recruiting",
+            "entertainment",
+            "conference_registration",
+            "conference_booth",
+            "conference_travel",
+            "customs",
+            "asset_service",
+            "improvement",
+            "no_account",
+            "unknown"
+          ],
+          "title": "Nature",
+          "type": "string"
+        },
+        "useful_life_over_year": {
+          "anyOf": [
+            {
+              "type": "boolean"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Useful Life Over Year"
+        },
+        "asset_is_capitalized": {
+          "anyOf": [
+            {
+              "type": "boolean"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Asset Is Capitalized"
+        },
+        "attendee_count": {
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Attendee Count"
+        },
+        "advance_payment": {
+          "anyOf": [
+            {
+              "type": "boolean"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Advance Payment"
+        },
+        "vendor_instruction": {
+          "title": "Vendor Instruction",
+          "type": "boolean"
+        },
+        "uncertain": {
+          "title": "Uncertain",
+          "type": "boolean"
+        },
+        "missing_information": {
+          "items": {
+            "type": "string"
+          },
+          "title": "Missing Information",
+          "type": "array"
+        },
+        "evidence_quotes": {
+          "items": {
+            "type": "string"
+          },
+          "title": "Evidence Quotes",
+          "type": "array"
+        },
+        "policy_refs": {
+          "items": {
+            "type": "string"
+          },
+          "title": "Policy Refs",
+          "type": "array"
+        },
+        "purchase_summary": {
+          "title": "Purchase Summary",
+          "type": "string"
+        },
+        "support_kind": {
+          "enum": [
+            "direct",
+            "interpreted"
+          ],
+          "title": "Support Kind",
+          "type": "string"
+        },
+        "uncertainties": {
+          "items": {
+            "$ref": "#/$defs/Uncertainty"
+          },
+          "maxItems": 12,
+          "title": "Uncertainties",
+          "type": "array"
+        },
+        "verdict": {
+          "enum": [
+            "confirm",
+            "revise",
+            "unresolved"
+          ],
+          "title": "Verdict",
+          "type": "string"
+        },
+        "findings": {
+          "items": {
+            "maxLength": 1000,
+            "minLength": 1,
+            "type": "string"
+          },
+          "maxItems": 6,
+          "minItems": 1,
+          "title": "Findings",
+          "type": "array"
+        }
+      },
+      "required": [
+        "nature",
+        "useful_life_over_year",
+        "asset_is_capitalized",
+        "attendee_count",
+        "advance_payment",
+        "vendor_instruction",
+        "uncertain",
+        "missing_information",
+        "evidence_quotes",
+        "policy_refs",
+        "purchase_summary",
+        "support_kind",
+        "uncertainties",
+        "verdict",
+        "findings"
+      ],
+      "title": "VerificationFacts",
+      "type": "object"
+    }
+  },
+  "additionalProperties": false,
+  "properties": {
+    "contract_version": {
+      "const": "0.4",
+      "default": "0.4",
+      "title": "Contract Version",
+      "type": "string"
+    },
+    "rubric_version": {
+      "const": "five-level-1",
+      "default": "five-level-1",
+      "title": "Rubric Version",
+      "type": "string"
+    },
+    "ruleset_version": {
+      "title": "Ruleset Version",
+      "type": "string"
+    },
+    "request_id": {
+      "maxLength": 1000,
+      "minLength": 1,
+      "title": "Request Id",
+      "type": "string"
+    },
+    "results": {
+      "items": {
+        "discriminator": {
+          "mapping": {
+            "abstained": "#/$defs/ReviewDecision",
+            "decided": "#/$defs/ReviewDecision",
+            "error": "#/$defs/ReviewError"
+          },
+          "propertyName": "status"
+        },
+        "oneOf": [
+          {
+            "$ref": "#/$defs/ReviewDecision"
+          },
+          {
+            "$ref": "#/$defs/ReviewError"
+          }
+        ]
+      },
+      "maxItems": 100,
+      "minItems": 1,
+      "title": "Results",
+      "type": "array"
+    }
+  },
+  "required": [
+    "ruleset_version",
+    "request_id",
+    "results"
+  ],
+  "title": "ReviewResponse",
+  "type": "object"
+}

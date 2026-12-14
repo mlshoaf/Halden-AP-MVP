@@ -1,0 +1,17 @@
+{
+  "lines": [
+    {
+      "invoice_id": "INV-00001",
+      "invoice_date": "2025-07-01",
+      "vendor": "Precision Plant Solutions Inc.",
+      "description": "PTFE-coated dust filter, Model QDLS, Windsor",
+      "quantity": "17",
+      "unit_price": "146.83",
+      "amount": "2496.11",
+      "service_start": null,
+      "service_end": null,
+      "account": "6200",
+      "policy_ref": "2.5"
+    }
+  ]
+}

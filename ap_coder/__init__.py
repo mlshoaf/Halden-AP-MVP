@@ -1,0 +1,1 @@
+"""Halden AP coding prototype."""

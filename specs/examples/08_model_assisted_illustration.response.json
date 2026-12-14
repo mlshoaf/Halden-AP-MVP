@@ -1,0 +1,49 @@
+{
+  "contract_version": "0.2",
+  "ruleset_version": "0.2.0",
+  "request_id": "illustrative-08_model_assisted_illustration",
+  "results": [
+    {
+      "input_index": 0,
+      "invoice_id": "PH1-MODEL",
+      "status": "decided",
+      "account": "6300",
+      "candidate_accounts": [],
+      "confidence": {
+        "level": "high",
+        "basis": [
+          "Illustrative model-assisted interpretation identifies cloud hosting; deterministic policy assigns 6300. This fixture is not a live model result."
+        ]
+      },
+      "decision_source": "model_assisted",
+      "requires_review": false,
+      "review_reasons": [],
+      "explanation": "Illustrative model-assisted interpretation identifies cloud hosting; deterministic policy assigns 6300. This fixture is not a live model result.",
+      "policy_refs": [
+        "2.6",
+        "6.1"
+      ],
+      "matched_rule_ids": [
+        "AC-SOFTWARE",
+        "SAFE-MODEL",
+        "RV-SMALL"
+      ],
+      "missing_information": [],
+      "evidence": {
+        "policy_version": "7",
+        "policy_sha256": "08370f131234fb1ca99b35b6257e35373067aba5f1a5fbbeb1bc9af199a66771",
+        "vendor_status": "known_from_snapshot",
+        "input_quotes": [
+          "Monthly cloud application hosting service"
+        ],
+        "history_invoice_ids": [],
+        "model": "illustrative-provider-model",
+        "usage": {
+          "input_tokens": 0,
+          "output_tokens": 0,
+          "cached_input_tokens": 0
+        }
+      }
+    }
+  ]
+}

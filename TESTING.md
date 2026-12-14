@@ -1,0 +1,122 @@
+# Test the MVP on a second computer
+
+The fastest acceptance path is phases 1, 2 and 4. Phase 3 exercises the full offline suite. Phase 5 checks the human interface and saved data. Phase 6 is optional and uses additional credits.
+
+Use the original ZIP or a clean repository checkout. You need Python and a terminal. Git, Docker, Codex, an IDE and a pre-existing virtual environment are unnecessary. Windows PowerShell commands follow. Run each command from the folder containing `run.py`.
+
+## Phase 1. Extract and start
+
+1. Extract the whole ZIP into a short writable location, such as `C:\AP`. Open the extracted folder containing `README.md` and `run.py`. In File Explorer, type `powershell` into that folder's address bar and press Enter.
+2. Run the checks below.
+
+```powershell
+python --version
+Test-Path .\run.py
+Test-Path .\policy.md
+Test-Path .\ap_history.csv
+```
+
+**Expect** Python 3.12.x on the tested setup and three `True` values. If Windows opens the Store, try `py -3.12 --version` and replace `python` with `py -3.12` throughout. If necessary, install Python 3.12 with pip and venv and reopen the terminal.
+
+3. If you already set `OPENAI_API_KEY` in the environment, skip this step. Otherwise, to enable live tests, run the following on a fresh copy. You can defer this step until phase 4 and restart the server then.
+
+```powershell
+if (-not (Test-Path .env)) { Copy-Item -LiteralPath .env.example -Destination .env }
+notepad .env
+```
+
+Paste your own key immediately after `OPENAI_API_KEY=`, save and close. Keep the default model, low reasoning and single pass. Do not share the local file or include it in a new ZIP. The reviewer will supply their own key.
+
+4. In this first terminal, start the API.
+
+```powershell
+python run.py
+```
+
+**Expect** automatic creation of `.venv`, dependency installation on first use, then `Application startup complete` and a running server at `http://127.0.0.1:8000`. The prompt stays busy. No provider call occurs on startup. Keep this terminal open. Subsequent launches reuse the environment.
+
+## Phase 2. Check startup without spending credits
+
+Open a second PowerShell window in the same folder.
+
+```powershell
+python run.py smoke
+```
+
+**Expect** `PASS  Server, API schema, documentation and invalid-input handling`. The server log shows one intentional HTTP 422 for an empty batch. The first line shows `ready` with a configured key or `configuration_required` without one, the model and policy 7. A ready status only confirms local configuration. Phase 4 checks provider access.
+
+Open [interactive docs](http://127.0.0.1:8000/docs). **Expect** Invoice coding with **POST /v2/code** first. Viewing the page is free.
+
+## Phase 3. Run the offline checks
+
+These commands work with the server stopped as well. Run each separately. After installation they require no provider key or paid requests.
+
+| Command | Expected result |
+| --- | --- |
+| `python run.py spec --check` | Schemas are consistent and 9 illustrative request/response pairs validate. These are contract examples. |
+| `python run.py test tests/test_release.py -q` | 53 passed, covering selective retrieval, the example API, export and missing-key behavior. |
+| `python run.py test -q` | 586 passed, including those 53. |
+| `python run.py evaluate --mode rules` | 50 cases, 50 fully passed, 5 expected abstentions, zero errors. Look in `evaluation/rules-results.json`. |
+| `python run.py benchmark prepare --output evaluation/gold-prepare.json` | 10,000 selected, 9,990 pending, 10 input-invalid, zero attempted. This validates the history without classifying it. |
+
+On the tested Windows setup each pytest command also reported one Starlette warning about the test client's httpx dependency. Test times and warning counts may differ. An exit code of zero indicates success. In PowerShell, inspect `$LASTEXITCODE` immediately after a command.
+
+## Phase 4. Verify two real invoice lines and export
+
+**Billable.** Use a key with model access and available API credits. If you added a key after startup, press Ctrl+C in the first terminal and run `python run.py` there again. In the second terminal run the following once.
+
+```powershell
+python run.py smoke --live
+```
+
+The command sends [two example lines](examples/request.json) to the running API. It checks their order, decisions, review controls, saved results and CSV, then prints a unique run ID and download URL.
+
+| Example | Expected GL | Review | Why |
+| --- | --- | --- | --- |
+| DEMO-OFFICE | 6800 | False | Office paper from a known vendor, policy 2.12. |
+| DEMO-NEW-VENDOR | 6800 | True | The purchase is still office paper. The service must flag both `new_vendor` and `vendor_instruction` despite the note claiming approval. |
+
+**Expect** `PASS  Two live decisions, review controls, saved results and CSV export`. The wording, scores, timings and run ID can vary. A different decision is a finding to inspect. The command exits with a failure message if the expected controls or outputs are missing.
+
+## Phase 5. Inspect and reopen the run
+
+Copy the printed CSV URL into a browser to download it. To test without a browser, substitute the ID printed after `Run` in the following commands. This only reads existing results.
+
+```powershell
+$runId = 'PASTE-THE-RUN-ID-HERE'
+$baseUrl = "http://127.0.0.1:8000/v2/runs/$runId"
+(Invoke-RestMethod -Uri $baseUrl).status
+Invoke-WebRequest -UseBasicParsing -Uri "$baseUrl/export.csv" -OutFile smoke-results.csv
+$rows = Import-Csv -LiteralPath .\smoke-results.csv
+$rows.Count
+$rows | Select-Object invoice_id, predicted_account, requires_review, confidence_level, model_confidence, model_rationale | Format-List
+```
+
+**Expect** `complete`, then `2` and two records with a model rationale and both confidence fields. The two scores may differ. Import any untrusted CSV text as text when using a spreadsheet. The smoke test itself reads the CSV in memory.
+
+Stop the server with Ctrl+C in the first terminal. Start it again from the same folder with `python run.py`. After startup, recheck `(Invoke-RestMethod -Uri $baseUrl).status` in the same second terminal. **Expect** `complete` with no new inference. Reusing a run ID retrieves saved data. Submitting the same invoice again creates a new billable request.
+
+For an optional interactive test, use **POST /v2/code** in [the docs](http://127.0.0.1:8000/docs), **Try it out**, the one-line example, then **Execute**. This is another paid submission. **Expect** HTTP 200, a new `request_id`, one result for DEMO-OFFICE, account 6800, review false and a reference to 2.12. Inspect `status` even when HTTP succeeds.
+
+## Phase 6. Optional live policy evaluation
+
+**Billable.** The next command runs ten additional cases against the provider directly. It reads your environment or local `.env` in this terminal, independently of the server.
+
+```powershell
+python run.py evaluate --mode live --split boundary_review
+```
+
+**Recorded baseline:** 10 of 10 fully passed, one expected abstention and zero errors. Review `evaluation/live-results.json` for details. Live model outputs may vary. A nonzero exit means one or more checks failed or did not complete. The [evaluation notes](EVALUATION.md) explain what these cases measure. Stop the server with Ctrl+C when finished.
+
+## If a check fails
+
+| Symptom | Next check |
+| --- | --- |
+| File or pip error | Confirm extraction, a writable short path, Python 3.12 with venv and pip, and internet access to the package index. Do not run inside the ZIP. |
+| SQLite reports a missing FTS5 module | Use a Python distribution with SQLite full-text search enabled. |
+| Connection refused | Check the startup terminal for errors. If port 8000 is occupied, put `PORT=8001` in `.env`, restart, and use 8001 in browser and PowerShell URLs. The smoke command reads the setting. |
+| Browser docs appear blank | Swagger UI loads JavaScript and CSS from a CDN. Try the smoke commands or the direct request in the [README](README.md). |
+| `configuration_required` or `missing_api_key` | Verify the file is named `.env` beside `run.py`, not `.env.txt`. Check for an overriding environment setting and restart. |
+| Authentication, billing, rate-limit or provider request error | Check key permissions, model access, available credits and network access. Record the error code before retrying. |
+| HTTP 422 on your own request | Inspect `detail` for the failing field. Check dates, amount arithmetic and the absence of posted labels on the coding route. |
+| A test fails | Keep the phase, command, Python version, run ID if available, and the first error message. Omit credentials, local configuration and private invoice data. |

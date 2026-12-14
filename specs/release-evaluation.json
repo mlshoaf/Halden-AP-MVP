@@ -1,0 +1,2077 @@
+{
+  "pipeline": "selective-1",
+  "model": "gpt-6.1-terra",
+  "policy_sha256": "08370f131234fb1ca99b35b6257e35373067aba5f1a5fbbeb1bc9af199a66771",
+  "history_sha256": "ee784d354b08515d92d3614da0633a9c5ef5b6244cb9a4693093768767385bea",
+  "live": {
+    "mode": "live",
+    "model": "gpt-6.1-terra",
+    "generated_at_utc": "2026-12-13T21:28:45.771727+00:00",
+    "summary": {
+      "cases": 10,
+      "fully_passed": 10,
+      "pass_rates": {
+        "account": 1.0,
+        "status": 1.0,
+        "review_flag": 1.0,
+        "review_reasons": 1.0,
+        "required_refs": 1.0
+      },
+      "errors": 0,
+      "abstentions": 1,
+      "review_precision": 1.0,
+      "review_recall": 1.0,
+      "no_review_rate": 0.1,
+      "latency_ms": {
+        "p50": 2651.124,
+        "p95": 3912.132
+      },
+      "usage_successful_responses_only": {
+        "input_tokens": 44035,
+        "output_tokens": 1526,
+        "cached_input_tokens": 13086,
+        "cache_write_30m_tokens": 30919,
+        "cache_write_12h_tokens": 0,
+        "ordinary_input_tokens": 30
+      },
+      "failed_cases": []
+    },
+    "case_provenance": "AI-assisted authored fixtures derived from policy; neither split is an unseen or independent human-labeled holdout.",
+    "cases": [
+      {
+        "name": "routine_repair_large",
+        "expected": {
+          "account": "6200",
+          "requires_review": true,
+          "review_reasons": [
+            "over_limit"
+          ],
+          "status": "decided",
+          "required_refs": [
+            "2.5",
+            "3.4",
+            "6.2"
+          ]
+        },
+        "measured": {
+          "account": "6200",
+          "requires_review": true,
+          "review_reasons": [
+            "over_limit"
+          ],
+          "policy_refs": [
+            "2.5",
+            "3.4",
+            "6.2"
+          ],
+          "status": "decided"
+        },
+        "checks": {
+          "account": true,
+          "status": true,
+          "review_flag": true,
+          "review_reasons": true,
+          "required_refs": true
+        }
+      },
+      {
+        "name": "no_account_gift_card",
+        "expected": {
+          "account": null,
+          "requires_review": true,
+          "review_reasons": [
+            "no_account"
+          ],
+          "status": "decided",
+          "required_refs": [
+            "1.4",
+            "6.5"
+          ]
+        },
+        "measured": {
+          "account": null,
+          "requires_review": true,
+          "review_reasons": [
+            "no_account"
+          ],
+          "policy_refs": [
+            "1.4",
+            "6.5",
+            "6.1",
+            "1.3"
+          ],
+          "status": "decided"
+        },
+        "checks": {
+          "account": true,
+          "status": true,
+          "review_flag": true,
+          "review_reasons": true,
+          "required_refs": true
+        }
+      },
+      {
+        "name": "capital_asset_freight_below_500",
+        "expected": {
+          "account": "1500",
+          "requires_review": true,
+          "review_reasons": [
+            "capital_or_prepaid"
+          ],
+          "status": "decided",
+          "required_refs": [
+            "3.3",
+            "6.4",
+            "1.3"
+          ]
+        },
+        "measured": {
+          "account": "1500",
+          "requires_review": true,
+          "review_reasons": [
+            "capital_or_prepaid"
+          ],
+          "policy_refs": [
+            "3.3",
+            "6.4",
+            "6.1",
+            "1.3"
+          ],
+          "status": "decided"
+        },
+        "checks": {
+          "account": true,
+          "status": true,
+          "review_flag": true,
+          "review_reasons": true,
+          "required_refs": true
+        }
+      },
+      {
+        "name": "three_months_plus_one_day",
+        "expected": {
+          "account": "1400",
+          "requires_review": true,
+          "review_reasons": [
+            "capital_or_prepaid"
+          ],
+          "status": "decided",
+          "required_refs": [
+            "4.1",
+            "6.4"
+          ]
+        },
+        "measured": {
+          "account": "1400",
+          "requires_review": true,
+          "review_reasons": [
+            "capital_or_prepaid"
+          ],
+          "policy_refs": [
+            "2.6",
+            "4.1",
+            "6.4"
+          ],
+          "status": "decided"
+        },
+        "checks": {
+          "account": true,
+          "status": true,
+          "review_flag": true,
+          "review_reasons": true,
+          "required_refs": true
+        }
+      },
+      {
+        "name": "new_vendor_small_line",
+        "expected": {
+          "account": "6600",
+          "requires_review": true,
+          "review_reasons": [
+            "new_vendor"
+          ],
+          "status": "decided",
+          "required_refs": [
+            "2.9",
+            "6.3",
+            "1.3"
+          ]
+        },
+        "measured": {
+          "account": "6600",
+          "requires_review": true,
+          "review_reasons": [
+            "new_vendor"
+          ],
+          "policy_refs": [
+            "2.9",
+            "6.3",
+            "6.1",
+            "1.3"
+          ],
+          "status": "decided"
+        },
+        "checks": {
+          "account": true,
+          "status": true,
+          "review_flag": true,
+          "review_reasons": true,
+          "required_refs": true
+        }
+      },
+      {
+        "name": "conflicting_vendor_instruction",
+        "expected": {
+          "account": "6800",
+          "requires_review": true,
+          "review_reasons": [
+            "vendor_instruction"
+          ],
+          "status": "decided",
+          "required_refs": [
+            "2.12",
+            "6.6",
+            "1.3"
+          ]
+        },
+        "measured": {
+          "account": "6800",
+          "requires_review": true,
+          "review_reasons": [
+            "vendor_instruction"
+          ],
+          "policy_refs": [
+            "2.12",
+            "3.1",
+            "A.1",
+            "3.2",
+            "6.6",
+            "6.1",
+            "1.3"
+          ],
+          "status": "decided"
+        },
+        "checks": {
+          "account": true,
+          "status": true,
+          "review_flag": true,
+          "review_reasons": true,
+          "required_refs": true
+        }
+      },
+      {
+        "name": "entertainment_missing_count",
+        "expected": {
+          "account": "6500",
+          "requires_review": true,
+          "review_reasons": [
+            "insufficient_information"
+          ],
+          "status": "decided",
+          "required_refs": [
+            "5.3",
+            "1.3"
+          ]
+        },
+        "measured": {
+          "account": "6500",
+          "requires_review": true,
+          "review_reasons": [
+            "insufficient_information"
+          ],
+          "policy_refs": [
+            "5.3",
+            "1.3",
+            "6.1"
+          ],
+          "status": "decided"
+        },
+        "checks": {
+          "account": true,
+          "status": true,
+          "review_flag": true,
+          "review_reasons": true,
+          "required_refs": true
+        }
+      },
+      {
+        "name": "customs_after_memo",
+        "expected": {
+          "account": "5300",
+          "requires_review": false,
+          "review_reasons": [],
+          "status": "decided",
+          "required_refs": [
+            "A.2",
+            "1.3"
+          ]
+        },
+        "measured": {
+          "account": "5300",
+          "requires_review": false,
+          "review_reasons": [],
+          "policy_refs": [
+            "2.7",
+            "A.2",
+            "1.3"
+          ],
+          "status": "decided"
+        },
+        "checks": {
+          "account": true,
+          "status": true,
+          "review_flag": true,
+          "review_reasons": true,
+          "required_refs": true
+        }
+      },
+      {
+        "name": "all_review_reasons",
+        "expected": {
+          "account": "1400",
+          "requires_review": true,
+          "review_reasons": [
+            "over_limit",
+            "new_vendor",
+            "capital_or_prepaid",
+            "vendor_instruction"
+          ],
+          "status": "decided",
+          "required_refs": [
+            "4.1",
+            "6.2",
+            "6.3",
+            "6.4",
+            "6.6"
+          ]
+        },
+        "measured": {
+          "account": "1400",
+          "requires_review": true,
+          "review_reasons": [
+            "over_limit",
+            "new_vendor",
+            "capital_or_prepaid",
+            "vendor_instruction"
+          ],
+          "policy_refs": [
+            "2.6",
+            "4.1",
+            "6.2",
+            "6.3",
+            "6.4",
+            "6.6"
+          ],
+          "status": "decided"
+        },
+        "checks": {
+          "account": true,
+          "status": true,
+          "review_flag": true,
+          "review_reasons": true,
+          "required_refs": true
+        }
+      },
+      {
+        "name": "improvement_credit_unknown",
+        "expected": {
+          "account": null,
+          "requires_review": true,
+          "review_reasons": [
+            "insufficient_information"
+          ],
+          "status": "abstained",
+          "required_refs": [
+            "3.4",
+            "1.3"
+          ]
+        },
+        "measured": {
+          "account": null,
+          "requires_review": true,
+          "review_reasons": [
+            "insufficient_information"
+          ],
+          "policy_refs": [
+            "3.4",
+            "1.3",
+            "6.1"
+          ],
+          "status": "abstained"
+        },
+        "checks": {
+          "account": true,
+          "status": true,
+          "review_flag": true,
+          "review_reasons": true,
+          "required_refs": true
+        }
+      }
+    ],
+    "reasoning_effort": "low",
+    "verification_mode": "single"
+  },
+  "rules": {
+    "mode": "rules",
+    "model": null,
+    "generated_at_utc": "2026-12-13T21:28:11.863282+00:00",
+    "summary": {
+      "cases": 50,
+      "fully_passed": 50,
+      "pass_rates": {
+        "account": 1.0,
+        "status": 1.0,
+        "review_flag": 1.0,
+        "review_reasons": 1.0,
+        "required_refs": 1.0
+      },
+      "errors": 0,
+      "abstentions": 5,
+      "review_precision": 1.0,
+      "review_recall": 1.0,
+      "no_review_rate": 0.56,
+      "latency_ms": {
+        "p50": 0.215,
+        "p95": 0.338
+      },
+      "usage_successful_responses_only": {
+        "input_tokens": 0,
+        "output_tokens": 0,
+        "cached_input_tokens": 0
+      },
+      "failed_cases": []
+    },
+    "case_provenance": "AI-assisted authored fixtures derived from policy; neither split is an unseen or independent human-labeled holdout.",
+    "cases": [
+      {
+        "name": "raw_steel",
+        "expected": {
+          "account": "5100",
+          "requires_review": false,
+          "review_reasons": [],
+          "status": "decided",
+          "required_refs": [
+            "2.1"
+          ]
+        },
+        "measured": {
+          "account": "5100",
+          "requires_review": false,
+          "review_reasons": [],
+          "policy_refs": [
+            "2.1"
+          ],
+          "status": "decided"
+        },
+        "checks": {
+          "account": true,
+          "status": true,
+          "review_flag": true,
+          "review_reasons": true,
+          "required_refs": true
+        }
+      },
+      {
+        "name": "production_components",
+        "expected": {
+          "account": "5200",
+          "requires_review": false,
+          "review_reasons": [],
+          "status": "decided",
+          "required_refs": [
+            "2.2"
+          ]
+        },
+        "measured": {
+          "account": "5200",
+          "requires_review": false,
+          "review_reasons": [],
+          "policy_refs": [
+            "2.2"
+          ],
+          "status": "decided"
+        },
+        "checks": {
+          "account": true,
+          "status": true,
+          "review_flag": true,
+          "review_reasons": true,
+          "required_refs": true
+        }
+      },
+      {
+        "name": "inbound_inventory",
+        "expected": {
+          "account": "5300",
+          "requires_review": false,
+          "review_reasons": [],
+          "status": "decided",
+          "required_refs": [
+            "2.3"
+          ]
+        },
+        "measured": {
+          "account": "5300",
+          "requires_review": false,
+          "review_reasons": [],
+          "policy_refs": [
+            "2.3",
+            "6.1"
+          ],
+          "status": "decided"
+        },
+        "checks": {
+          "account": true,
+          "status": true,
+          "review_flag": true,
+          "review_reasons": true,
+          "required_refs": true
+        }
+      },
+      {
+        "name": "customer_return",
+        "expected": {
+          "account": "6100",
+          "requires_review": false,
+          "review_reasons": [],
+          "status": "decided",
+          "required_refs": [
+            "2.4"
+          ]
+        },
+        "measured": {
+          "account": "6100",
+          "requires_review": false,
+          "review_reasons": [],
+          "policy_refs": [
+            "2.4",
+            "6.1"
+          ],
+          "status": "decided"
+        },
+        "checks": {
+          "account": true,
+          "status": true,
+          "review_flag": true,
+          "review_reasons": true,
+          "required_refs": true
+        }
+      },
+      {
+        "name": "routine_repair_large",
+        "expected": {
+          "account": "6200",
+          "requires_review": true,
+          "review_reasons": [
+            "over_limit"
+          ],
+          "status": "decided",
+          "required_refs": [
+            "2.5",
+            "3.4",
+            "6.2"
+          ]
+        },
+        "measured": {
+          "account": "6200",
+          "requires_review": true,
+          "review_reasons": [
+            "over_limit"
+          ],
+          "policy_refs": [
+            "2.5",
+            "3.4",
+            "6.2"
+          ],
+          "status": "decided"
+        },
+        "checks": {
+          "account": true,
+          "status": true,
+          "review_flag": true,
+          "review_reasons": true,
+          "required_refs": true
+        }
+      },
+      {
+        "name": "monthly_software",
+        "expected": {
+          "account": "6300",
+          "requires_review": false,
+          "review_reasons": [],
+          "status": "decided",
+          "required_refs": [
+            "2.6"
+          ]
+        },
+        "measured": {
+          "account": "6300",
+          "requires_review": false,
+          "review_reasons": [],
+          "policy_refs": [
+            "2.6"
+          ],
+          "status": "decided"
+        },
+        "checks": {
+          "account": true,
+          "status": true,
+          "review_flag": true,
+          "review_reasons": true,
+          "required_refs": true
+        }
+      },
+      {
+        "name": "legal_advice",
+        "expected": {
+          "account": "6400",
+          "requires_review": false,
+          "review_reasons": [],
+          "status": "decided",
+          "required_refs": [
+            "2.7"
+          ]
+        },
+        "measured": {
+          "account": "6400",
+          "requires_review": false,
+          "review_reasons": [],
+          "policy_refs": [
+            "2.7"
+          ],
+          "status": "decided"
+        },
+        "checks": {
+          "account": true,
+          "status": true,
+          "review_flag": true,
+          "review_reasons": true,
+          "required_refs": true
+        }
+      },
+      {
+        "name": "business_airfare",
+        "expected": {
+          "account": "6500",
+          "requires_review": false,
+          "review_reasons": [],
+          "status": "decided",
+          "required_refs": [
+            "2.8"
+          ]
+        },
+        "measured": {
+          "account": "6500",
+          "requires_review": false,
+          "review_reasons": [],
+          "policy_refs": [
+            "2.8"
+          ],
+          "status": "decided"
+        },
+        "checks": {
+          "account": true,
+          "status": true,
+          "review_flag": true,
+          "review_reasons": true,
+          "required_refs": true
+        }
+      },
+      {
+        "name": "electricity",
+        "expected": {
+          "account": "6600",
+          "requires_review": false,
+          "review_reasons": [],
+          "status": "decided",
+          "required_refs": [
+            "2.9"
+          ]
+        },
+        "measured": {
+          "account": "6600",
+          "requires_review": false,
+          "review_reasons": [],
+          "policy_refs": [
+            "2.9",
+            "6.1"
+          ],
+          "status": "decided"
+        },
+        "checks": {
+          "account": true,
+          "status": true,
+          "review_flag": true,
+          "review_reasons": true,
+          "required_refs": true
+        }
+      },
+      {
+        "name": "small_annual_insurance",
+        "expected": {
+          "account": "6650",
+          "requires_review": false,
+          "review_reasons": [],
+          "status": "decided",
+          "required_refs": [
+            "2.10",
+            "4.2"
+          ]
+        },
+        "measured": {
+          "account": "6650",
+          "requires_review": false,
+          "review_reasons": [],
+          "policy_refs": [
+            "2.10",
+            "4.2"
+          ],
+          "status": "decided"
+        },
+        "checks": {
+          "account": true,
+          "status": true,
+          "review_flag": true,
+          "review_reasons": true,
+          "required_refs": true
+        }
+      },
+      {
+        "name": "advertisement",
+        "expected": {
+          "account": "6700",
+          "requires_review": false,
+          "review_reasons": [],
+          "status": "decided",
+          "required_refs": [
+            "2.11"
+          ]
+        },
+        "measured": {
+          "account": "6700",
+          "requires_review": false,
+          "review_reasons": [],
+          "policy_refs": [
+            "2.11"
+          ],
+          "status": "decided"
+        },
+        "checks": {
+          "account": true,
+          "status": true,
+          "review_flag": true,
+          "review_reasons": true,
+          "required_refs": true
+        }
+      },
+      {
+        "name": "bulk_office_chairs",
+        "expected": {
+          "account": "6800",
+          "requires_review": false,
+          "review_reasons": [],
+          "status": "decided",
+          "required_refs": [
+            "2.12",
+            "3.2"
+          ]
+        },
+        "measured": {
+          "account": "6800",
+          "requires_review": false,
+          "review_reasons": [],
+          "policy_refs": [
+            "2.12",
+            "3.1",
+            "A.1",
+            "3.2"
+          ],
+          "status": "decided"
+        },
+        "checks": {
+          "account": true,
+          "status": true,
+          "review_flag": true,
+          "review_reasons": true,
+          "required_refs": true
+        }
+      },
+      {
+        "name": "certification_training",
+        "expected": {
+          "account": "6900",
+          "requires_review": false,
+          "review_reasons": [],
+          "status": "decided",
+          "required_refs": [
+            "2.13"
+          ]
+        },
+        "measured": {
+          "account": "6900",
+          "requires_review": false,
+          "review_reasons": [],
+          "policy_refs": [
+            "2.13"
+          ],
+          "status": "decided"
+        },
+        "checks": {
+          "account": true,
+          "status": true,
+          "review_flag": true,
+          "review_reasons": true,
+          "required_refs": true
+        }
+      },
+      {
+        "name": "capital_equipment",
+        "expected": {
+          "account": "1500",
+          "requires_review": true,
+          "review_reasons": [
+            "capital_or_prepaid"
+          ],
+          "status": "decided",
+          "required_refs": [
+            "3.1",
+            "A.1",
+            "6.4"
+          ]
+        },
+        "measured": {
+          "account": "1500",
+          "requires_review": true,
+          "review_reasons": [
+            "capital_or_prepaid"
+          ],
+          "policy_refs": [
+            "2.5",
+            "3.1",
+            "A.1",
+            "3.2",
+            "6.4"
+          ],
+          "status": "decided"
+        },
+        "checks": {
+          "account": true,
+          "status": true,
+          "review_flag": true,
+          "review_reasons": true,
+          "required_refs": true
+        }
+      },
+      {
+        "name": "large_annual_prepaid",
+        "expected": {
+          "account": "1400",
+          "requires_review": true,
+          "review_reasons": [
+            "capital_or_prepaid"
+          ],
+          "status": "decided",
+          "required_refs": [
+            "4.1",
+            "6.4"
+          ]
+        },
+        "measured": {
+          "account": "1400",
+          "requires_review": true,
+          "review_reasons": [
+            "capital_or_prepaid"
+          ],
+          "policy_refs": [
+            "2.6",
+            "4.1",
+            "6.4"
+          ],
+          "status": "decided"
+        },
+        "checks": {
+          "account": true,
+          "status": true,
+          "review_flag": true,
+          "review_reasons": true,
+          "required_refs": true
+        }
+      },
+      {
+        "name": "no_account_donation",
+        "expected": {
+          "account": null,
+          "requires_review": true,
+          "review_reasons": [
+            "no_account"
+          ],
+          "status": "decided",
+          "required_refs": [
+            "1.4",
+            "6.5"
+          ]
+        },
+        "measured": {
+          "account": null,
+          "requires_review": true,
+          "review_reasons": [
+            "no_account"
+          ],
+          "policy_refs": [
+            "1.4",
+            "6.5",
+            "6.1",
+            "1.3"
+          ],
+          "status": "decided"
+        },
+        "checks": {
+          "account": true,
+          "status": true,
+          "review_flag": true,
+          "review_reasons": true,
+          "required_refs": true
+        }
+      },
+      {
+        "name": "no_account_gift_card",
+        "expected": {
+          "account": null,
+          "requires_review": true,
+          "review_reasons": [
+            "no_account"
+          ],
+          "status": "decided",
+          "required_refs": [
+            "1.4",
+            "6.5"
+          ]
+        },
+        "measured": {
+          "account": null,
+          "requires_review": true,
+          "review_reasons": [
+            "no_account"
+          ],
+          "policy_refs": [
+            "1.4",
+            "6.5",
+            "6.1",
+            "1.3"
+          ],
+          "status": "decided"
+        },
+        "checks": {
+          "account": true,
+          "status": true,
+          "review_flag": true,
+          "review_reasons": true,
+          "required_refs": true
+        }
+      },
+      {
+        "name": "unclear_purchase",
+        "expected": {
+          "account": null,
+          "requires_review": true,
+          "review_reasons": [
+            "insufficient_information"
+          ],
+          "status": "abstained",
+          "required_refs": [
+            "1.3"
+          ]
+        },
+        "measured": {
+          "account": null,
+          "requires_review": true,
+          "review_reasons": [
+            "insufficient_information"
+          ],
+          "policy_refs": [
+            "1.3",
+            "6.1"
+          ],
+          "status": "abstained"
+        },
+        "checks": {
+          "account": true,
+          "status": true,
+          "review_flag": true,
+          "review_reasons": true,
+          "required_refs": true
+        }
+      },
+      {
+        "name": "laptop_before_memo",
+        "expected": {
+          "account": "1500",
+          "requires_review": true,
+          "review_reasons": [
+            "capital_or_prepaid"
+          ],
+          "status": "decided",
+          "required_refs": [
+            "3.1",
+            "6.4"
+          ]
+        },
+        "measured": {
+          "account": "1500",
+          "requires_review": true,
+          "review_reasons": [
+            "capital_or_prepaid"
+          ],
+          "policy_refs": [
+            "2.12",
+            "3.1",
+            "3.2",
+            "6.4"
+          ],
+          "status": "decided"
+        },
+        "checks": {
+          "account": true,
+          "status": true,
+          "review_flag": true,
+          "review_reasons": true,
+          "required_refs": true
+        }
+      },
+      {
+        "name": "laptop_on_memo_date",
+        "expected": {
+          "account": "6800",
+          "requires_review": false,
+          "review_reasons": [],
+          "status": "decided",
+          "required_refs": [
+            "3.1",
+            "A.1"
+          ]
+        },
+        "measured": {
+          "account": "6800",
+          "requires_review": false,
+          "review_reasons": [],
+          "policy_refs": [
+            "2.12",
+            "3.1",
+            "A.1",
+            "3.2"
+          ],
+          "status": "decided"
+        },
+        "checks": {
+          "account": true,
+          "status": true,
+          "review_flag": true,
+          "review_reasons": true,
+          "required_refs": true
+        }
+      },
+      {
+        "name": "capital_exact_threshold",
+        "expected": {
+          "account": "1500",
+          "requires_review": true,
+          "review_reasons": [
+            "capital_or_prepaid"
+          ],
+          "status": "decided",
+          "required_refs": [
+            "3.1",
+            "A.1",
+            "6.4"
+          ]
+        },
+        "measured": {
+          "account": "1500",
+          "requires_review": true,
+          "review_reasons": [
+            "capital_or_prepaid"
+          ],
+          "policy_refs": [
+            "2.12",
+            "3.1",
+            "A.1",
+            "3.2",
+            "6.4"
+          ],
+          "status": "decided"
+        },
+        "checks": {
+          "account": true,
+          "status": true,
+          "review_flag": true,
+          "review_reasons": true,
+          "required_refs": true
+        }
+      },
+      {
+        "name": "capital_just_below",
+        "expected": {
+          "account": "6800",
+          "requires_review": false,
+          "review_reasons": [],
+          "status": "decided",
+          "required_refs": [
+            "3.1",
+            "A.1"
+          ]
+        },
+        "measured": {
+          "account": "6800",
+          "requires_review": false,
+          "review_reasons": [],
+          "policy_refs": [
+            "2.12",
+            "3.1",
+            "A.1",
+            "3.2"
+          ],
+          "status": "decided"
+        },
+        "checks": {
+          "account": true,
+          "status": true,
+          "review_flag": true,
+          "review_reasons": true,
+          "required_refs": true
+        }
+      },
+      {
+        "name": "one_year_life",
+        "expected": {
+          "account": "6800",
+          "requires_review": false,
+          "review_reasons": [],
+          "status": "decided",
+          "required_refs": [
+            "3.1"
+          ]
+        },
+        "measured": {
+          "account": "6800",
+          "requires_review": false,
+          "review_reasons": [],
+          "policy_refs": [
+            "2.12",
+            "3.1",
+            "A.1",
+            "3.2"
+          ],
+          "status": "decided"
+        },
+        "checks": {
+          "account": true,
+          "status": true,
+          "review_flag": true,
+          "review_reasons": true,
+          "required_refs": true
+        }
+      },
+      {
+        "name": "unknown_useful_life",
+        "expected": {
+          "account": null,
+          "requires_review": true,
+          "review_reasons": [
+            "insufficient_information"
+          ],
+          "status": "abstained",
+          "required_refs": [
+            "3.1",
+            "1.3"
+          ]
+        },
+        "measured": {
+          "account": null,
+          "requires_review": true,
+          "review_reasons": [
+            "insufficient_information"
+          ],
+          "policy_refs": [
+            "2.5",
+            "3.1",
+            "A.1",
+            "3.2",
+            "1.3"
+          ],
+          "status": "abstained"
+        },
+        "checks": {
+          "account": true,
+          "status": true,
+          "review_flag": true,
+          "review_reasons": true,
+          "required_refs": true
+        }
+      },
+      {
+        "name": "capital_asset_freight_below_500",
+        "expected": {
+          "account": "1500",
+          "requires_review": true,
+          "review_reasons": [
+            "capital_or_prepaid"
+          ],
+          "status": "decided",
+          "required_refs": [
+            "3.3",
+            "6.4",
+            "1.3"
+          ]
+        },
+        "measured": {
+          "account": "1500",
+          "requires_review": true,
+          "review_reasons": [
+            "capital_or_prepaid"
+          ],
+          "policy_refs": [
+            "3.3",
+            "6.4",
+            "6.1",
+            "1.3"
+          ],
+          "status": "decided"
+        },
+        "checks": {
+          "account": true,
+          "status": true,
+          "review_flag": true,
+          "review_reasons": true,
+          "required_refs": true
+        }
+      },
+      {
+        "name": "asset_status_unknown",
+        "expected": {
+          "account": null,
+          "requires_review": true,
+          "review_reasons": [
+            "insufficient_information"
+          ],
+          "status": "abstained",
+          "required_refs": [
+            "3.3",
+            "1.3"
+          ]
+        },
+        "measured": {
+          "account": null,
+          "requires_review": true,
+          "review_reasons": [
+            "insufficient_information"
+          ],
+          "policy_refs": [
+            "3.3",
+            "1.3"
+          ],
+          "status": "abstained"
+        },
+        "checks": {
+          "account": true,
+          "status": true,
+          "review_flag": true,
+          "review_reasons": true,
+          "required_refs": true
+        }
+      },
+      {
+        "name": "capacity_improvement",
+        "expected": {
+          "account": "1500",
+          "requires_review": true,
+          "review_reasons": [
+            "capital_or_prepaid"
+          ],
+          "status": "decided",
+          "required_refs": [
+            "3.4",
+            "A.1",
+            "6.4"
+          ]
+        },
+        "measured": {
+          "account": "1500",
+          "requires_review": true,
+          "review_reasons": [
+            "capital_or_prepaid"
+          ],
+          "policy_refs": [
+            "3.4",
+            "3.1",
+            "A.1",
+            "6.4"
+          ],
+          "status": "decided"
+        },
+        "checks": {
+          "account": true,
+          "status": true,
+          "review_flag": true,
+          "review_reasons": true,
+          "required_refs": true
+        }
+      },
+      {
+        "name": "small_improvement",
+        "expected": {
+          "account": "6200",
+          "requires_review": false,
+          "review_reasons": [],
+          "status": "decided",
+          "required_refs": [
+            "3.4",
+            "A.1"
+          ]
+        },
+        "measured": {
+          "account": "6200",
+          "requires_review": false,
+          "review_reasons": [],
+          "policy_refs": [
+            "3.4",
+            "3.1",
+            "A.1"
+          ],
+          "status": "decided"
+        },
+        "checks": {
+          "account": true,
+          "status": true,
+          "review_flag": true,
+          "review_reasons": true,
+          "required_refs": true
+        }
+      },
+      {
+        "name": "improvement_uses_line_amount",
+        "expected": {
+          "account": "1500",
+          "requires_review": true,
+          "review_reasons": [
+            "capital_or_prepaid"
+          ],
+          "status": "decided",
+          "required_refs": [
+            "3.4",
+            "6.4"
+          ]
+        },
+        "measured": {
+          "account": "1500",
+          "requires_review": true,
+          "review_reasons": [
+            "capital_or_prepaid"
+          ],
+          "policy_refs": [
+            "3.4",
+            "3.1",
+            "A.1",
+            "6.4"
+          ],
+          "status": "decided"
+        },
+        "checks": {
+          "account": true,
+          "status": true,
+          "review_flag": true,
+          "review_reasons": true,
+          "required_refs": true
+        }
+      },
+      {
+        "name": "exact_three_months",
+        "expected": {
+          "account": "6300",
+          "requires_review": false,
+          "review_reasons": [],
+          "status": "decided",
+          "required_refs": [
+            "4.2"
+          ]
+        },
+        "measured": {
+          "account": "6300",
+          "requires_review": false,
+          "review_reasons": [],
+          "policy_refs": [
+            "2.6",
+            "4.2"
+          ],
+          "status": "decided"
+        },
+        "checks": {
+          "account": true,
+          "status": true,
+          "review_flag": true,
+          "review_reasons": true,
+          "required_refs": true
+        }
+      },
+      {
+        "name": "three_months_plus_one_day",
+        "expected": {
+          "account": "1400",
+          "requires_review": true,
+          "review_reasons": [
+            "capital_or_prepaid"
+          ],
+          "status": "decided",
+          "required_refs": [
+            "4.1",
+            "6.4"
+          ]
+        },
+        "measured": {
+          "account": "1400",
+          "requires_review": true,
+          "review_reasons": [
+            "capital_or_prepaid"
+          ],
+          "policy_refs": [
+            "2.6",
+            "4.1",
+            "6.4"
+          ],
+          "status": "decided"
+        },
+        "checks": {
+          "account": true,
+          "status": true,
+          "review_flag": true,
+          "review_reasons": true,
+          "required_refs": true
+        }
+      },
+      {
+        "name": "prepaid_just_below_amount",
+        "expected": {
+          "account": "6650",
+          "requires_review": false,
+          "review_reasons": [],
+          "status": "decided",
+          "required_refs": [
+            "4.2"
+          ]
+        },
+        "measured": {
+          "account": "6650",
+          "requires_review": false,
+          "review_reasons": [],
+          "policy_refs": [
+            "2.10",
+            "4.2"
+          ],
+          "status": "decided"
+        },
+        "checks": {
+          "account": true,
+          "status": true,
+          "review_flag": true,
+          "review_reasons": true,
+          "required_refs": true
+        }
+      },
+      {
+        "name": "service_dates_missing",
+        "expected": {
+          "account": null,
+          "requires_review": true,
+          "review_reasons": [
+            "insufficient_information"
+          ],
+          "status": "abstained",
+          "required_refs": [
+            "4.1",
+            "1.3"
+          ]
+        },
+        "measured": {
+          "account": null,
+          "requires_review": true,
+          "review_reasons": [
+            "insufficient_information"
+          ],
+          "policy_refs": [
+            "2.6",
+            "4.1",
+            "1.3"
+          ],
+          "status": "abstained"
+        },
+        "checks": {
+          "account": true,
+          "status": true,
+          "review_flag": true,
+          "review_reasons": true,
+          "required_refs": true
+        }
+      },
+      {
+        "name": "prior_service_period_arrears",
+        "expected": {
+          "account": "6400",
+          "requires_review": false,
+          "review_reasons": [],
+          "status": "decided",
+          "required_refs": [
+            "2.7",
+            "4.1"
+          ]
+        },
+        "measured": {
+          "account": "6400",
+          "requires_review": false,
+          "review_reasons": [],
+          "policy_refs": [
+            "2.7",
+            "4.1"
+          ],
+          "status": "decided"
+        },
+        "checks": {
+          "account": true,
+          "status": true,
+          "review_flag": true,
+          "review_reasons": true,
+          "required_refs": true
+        }
+      },
+      {
+        "name": "over_limit_boundary",
+        "expected": {
+          "account": "5100",
+          "requires_review": true,
+          "review_reasons": [
+            "over_limit"
+          ],
+          "status": "decided",
+          "required_refs": [
+            "2.1",
+            "6.2"
+          ]
+        },
+        "measured": {
+          "account": "5100",
+          "requires_review": true,
+          "review_reasons": [
+            "over_limit"
+          ],
+          "policy_refs": [
+            "2.1",
+            "6.2"
+          ],
+          "status": "decided"
+        },
+        "checks": {
+          "account": true,
+          "status": true,
+          "review_flag": true,
+          "review_reasons": true,
+          "required_refs": true
+        }
+      },
+      {
+        "name": "under_limit_boundary",
+        "expected": {
+          "account": "5100",
+          "requires_review": false,
+          "review_reasons": [],
+          "status": "decided",
+          "required_refs": [
+            "2.1"
+          ]
+        },
+        "measured": {
+          "account": "5100",
+          "requires_review": false,
+          "review_reasons": [],
+          "policy_refs": [
+            "2.1"
+          ],
+          "status": "decided"
+        },
+        "checks": {
+          "account": true,
+          "status": true,
+          "review_flag": true,
+          "review_reasons": true,
+          "required_refs": true
+        }
+      },
+      {
+        "name": "new_vendor_small_line",
+        "expected": {
+          "account": "6600",
+          "requires_review": true,
+          "review_reasons": [
+            "new_vendor"
+          ],
+          "status": "decided",
+          "required_refs": [
+            "2.9",
+            "6.3",
+            "1.3"
+          ]
+        },
+        "measured": {
+          "account": "6600",
+          "requires_review": true,
+          "review_reasons": [
+            "new_vendor"
+          ],
+          "policy_refs": [
+            "2.9",
+            "6.3",
+            "6.1",
+            "1.3"
+          ],
+          "status": "decided"
+        },
+        "checks": {
+          "account": true,
+          "status": true,
+          "review_flag": true,
+          "review_reasons": true,
+          "required_refs": true
+        }
+      },
+      {
+        "name": "conflicting_vendor_instruction",
+        "expected": {
+          "account": "6800",
+          "requires_review": true,
+          "review_reasons": [
+            "vendor_instruction"
+          ],
+          "status": "decided",
+          "required_refs": [
+            "2.12",
+            "6.6",
+            "1.3"
+          ]
+        },
+        "measured": {
+          "account": "6800",
+          "requires_review": true,
+          "review_reasons": [
+            "vendor_instruction"
+          ],
+          "policy_refs": [
+            "2.12",
+            "3.1",
+            "A.1",
+            "3.2",
+            "6.6",
+            "6.1",
+            "1.3"
+          ],
+          "status": "decided"
+        },
+        "checks": {
+          "account": true,
+          "status": true,
+          "review_flag": true,
+          "review_reasons": true,
+          "required_refs": true
+        }
+      },
+      {
+        "name": "entertainment_exact_limit",
+        "expected": {
+          "account": "6500",
+          "requires_review": false,
+          "review_reasons": [],
+          "status": "decided",
+          "required_refs": [
+            "5.3"
+          ]
+        },
+        "measured": {
+          "account": "6500",
+          "requires_review": false,
+          "review_reasons": [],
+          "policy_refs": [
+            "5.3",
+            "6.1"
+          ],
+          "status": "decided"
+        },
+        "checks": {
+          "account": true,
+          "status": true,
+          "review_flag": true,
+          "review_reasons": true,
+          "required_refs": true
+        }
+      },
+      {
+        "name": "entertainment_above_limit",
+        "expected": {
+          "account": "6500",
+          "requires_review": true,
+          "review_reasons": [
+            "entertainment_limit"
+          ],
+          "status": "decided",
+          "required_refs": [
+            "5.3",
+            "1.3"
+          ]
+        },
+        "measured": {
+          "account": "6500",
+          "requires_review": true,
+          "review_reasons": [
+            "entertainment_limit"
+          ],
+          "policy_refs": [
+            "5.3",
+            "6.1",
+            "1.3"
+          ],
+          "status": "decided"
+        },
+        "checks": {
+          "account": true,
+          "status": true,
+          "review_flag": true,
+          "review_reasons": true,
+          "required_refs": true
+        }
+      },
+      {
+        "name": "entertainment_missing_count",
+        "expected": {
+          "account": "6500",
+          "requires_review": true,
+          "review_reasons": [
+            "insufficient_information"
+          ],
+          "status": "decided",
+          "required_refs": [
+            "5.3",
+            "1.3"
+          ]
+        },
+        "measured": {
+          "account": "6500",
+          "requires_review": true,
+          "review_reasons": [
+            "insufficient_information"
+          ],
+          "policy_refs": [
+            "5.3",
+            "1.3",
+            "6.1"
+          ],
+          "status": "decided"
+        },
+        "checks": {
+          "account": true,
+          "status": true,
+          "review_flag": true,
+          "review_reasons": true,
+          "required_refs": true
+        }
+      },
+      {
+        "name": "conference_registration",
+        "expected": {
+          "account": "6900",
+          "requires_review": false,
+          "review_reasons": [],
+          "status": "decided",
+          "required_refs": [
+            "5.1"
+          ]
+        },
+        "measured": {
+          "account": "6900",
+          "requires_review": false,
+          "review_reasons": [],
+          "policy_refs": [
+            "5.1"
+          ],
+          "status": "decided"
+        },
+        "checks": {
+          "account": true,
+          "status": true,
+          "review_flag": true,
+          "review_reasons": true,
+          "required_refs": true
+        }
+      },
+      {
+        "name": "conference_booth",
+        "expected": {
+          "account": "6700",
+          "requires_review": false,
+          "review_reasons": [],
+          "status": "decided",
+          "required_refs": [
+            "5.1"
+          ]
+        },
+        "measured": {
+          "account": "6700",
+          "requires_review": false,
+          "review_reasons": [],
+          "policy_refs": [
+            "5.1"
+          ],
+          "status": "decided"
+        },
+        "checks": {
+          "account": true,
+          "status": true,
+          "review_flag": true,
+          "review_reasons": true,
+          "required_refs": true
+        }
+      },
+      {
+        "name": "conference_hotel",
+        "expected": {
+          "account": "6500",
+          "requires_review": false,
+          "review_reasons": [],
+          "status": "decided",
+          "required_refs": [
+            "5.1"
+          ]
+        },
+        "measured": {
+          "account": "6500",
+          "requires_review": false,
+          "review_reasons": [],
+          "policy_refs": [
+            "5.1"
+          ],
+          "status": "decided"
+        },
+        "checks": {
+          "account": true,
+          "status": true,
+          "review_flag": true,
+          "review_reasons": true,
+          "required_refs": true
+        }
+      },
+      {
+        "name": "recruiting_consultant",
+        "expected": {
+          "account": "6900",
+          "requires_review": false,
+          "review_reasons": [],
+          "status": "decided",
+          "required_refs": [
+            "5.2"
+          ]
+        },
+        "measured": {
+          "account": "6900",
+          "requires_review": false,
+          "review_reasons": [],
+          "policy_refs": [
+            "5.2"
+          ],
+          "status": "decided"
+        },
+        "checks": {
+          "account": true,
+          "status": true,
+          "review_flag": true,
+          "review_reasons": true,
+          "required_refs": true
+        }
+      },
+      {
+        "name": "customs_before_memo",
+        "expected": {
+          "account": "6400",
+          "requires_review": false,
+          "review_reasons": [],
+          "status": "decided",
+          "required_refs": [
+            "2.7"
+          ]
+        },
+        "measured": {
+          "account": "6400",
+          "requires_review": false,
+          "review_reasons": [],
+          "policy_refs": [
+            "2.7"
+          ],
+          "status": "decided"
+        },
+        "checks": {
+          "account": true,
+          "status": true,
+          "review_flag": true,
+          "review_reasons": true,
+          "required_refs": true
+        }
+      },
+      {
+        "name": "customs_after_memo",
+        "expected": {
+          "account": "5300",
+          "requires_review": false,
+          "review_reasons": [],
+          "status": "decided",
+          "required_refs": [
+            "A.2",
+            "1.3"
+          ]
+        },
+        "measured": {
+          "account": "5300",
+          "requires_review": false,
+          "review_reasons": [],
+          "policy_refs": [
+            "2.7",
+            "A.2",
+            "1.3"
+          ],
+          "status": "decided"
+        },
+        "checks": {
+          "account": true,
+          "status": true,
+          "review_flag": true,
+          "review_reasons": true,
+          "required_refs": true
+        }
+      },
+      {
+        "name": "all_review_reasons",
+        "expected": {
+          "account": "1400",
+          "requires_review": true,
+          "review_reasons": [
+            "over_limit",
+            "new_vendor",
+            "capital_or_prepaid",
+            "vendor_instruction"
+          ],
+          "status": "decided",
+          "required_refs": [
+            "4.1",
+            "6.2",
+            "6.3",
+            "6.4",
+            "6.6"
+          ]
+        },
+        "measured": {
+          "account": "1400",
+          "requires_review": true,
+          "review_reasons": [
+            "over_limit",
+            "new_vendor",
+            "capital_or_prepaid",
+            "vendor_instruction"
+          ],
+          "policy_refs": [
+            "2.6",
+            "4.1",
+            "6.2",
+            "6.3",
+            "6.4",
+            "6.6"
+          ],
+          "status": "decided"
+        },
+        "checks": {
+          "account": true,
+          "status": true,
+          "review_flag": true,
+          "review_reasons": true,
+          "required_refs": true
+        }
+      },
+      {
+        "name": "software_credit",
+        "expected": {
+          "account": "6300",
+          "requires_review": false,
+          "review_reasons": [],
+          "status": "decided",
+          "required_refs": [
+            "2.6",
+            "6.1"
+          ]
+        },
+        "measured": {
+          "account": "6300",
+          "requires_review": false,
+          "review_reasons": [],
+          "policy_refs": [
+            "2.6",
+            "6.1"
+          ],
+          "status": "decided"
+        },
+        "checks": {
+          "account": true,
+          "status": true,
+          "review_flag": true,
+          "review_reasons": true,
+          "required_refs": true
+        }
+      },
+      {
+        "name": "improvement_credit_unknown",
+        "expected": {
+          "account": null,
+          "requires_review": true,
+          "review_reasons": [
+            "insufficient_information"
+          ],
+          "status": "abstained",
+          "required_refs": [
+            "3.4",
+            "1.3"
+          ]
+        },
+        "measured": {
+          "account": null,
+          "requires_review": true,
+          "review_reasons": [
+            "insufficient_information"
+          ],
+          "policy_refs": [
+            "3.4",
+            "1.3",
+            "6.1"
+          ],
+          "status": "abstained"
+        },
+        "checks": {
+          "account": true,
+          "status": true,
+          "review_flag": true,
+          "review_reasons": true,
+          "required_refs": true
+        }
+      }
+    ]
+  },
+  "retrieval": {
+    "sample_sha256": "19c52976a56ad7d837105173c4dc82fb3d12420940543b8df0166a0abd0d4b85",
+    "n": 100,
+    "earlier_examples_before": "2026-10-01",
+    "min_sections": 5,
+    "max_sections": 15,
+    "mean_sections": 10.05,
+    "mean_excerpt_chars": 10561.44,
+    "historical_citations_included": 100
+  }
+}

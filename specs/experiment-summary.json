@@ -1,0 +1,567 @@
+{
+  "verified_invoices": 100,
+  "monthly_lines": 2000000,
+  "scenarios": {
+    "terra_low": {
+      "n": 100,
+      "matches": 81,
+      "disagreements": 3,
+      "abstentions": 16,
+      "errors": 0,
+      "flags": 21,
+      "unflagged_disagreements": 3,
+      "policy_covered": 88,
+      "fallbacks": 0,
+      "usd": "0.97237175",
+      "monthly_usd": "19447.43500000",
+      "monthly_flags": 420000.0,
+      "tokens": {
+        "ordinary": 300,
+        "cached": 140085,
+        "write_30m": 693438,
+        "write_12h": 0,
+        "output": 19654,
+        "input": 833823,
+        "reasoning": 2691
+      },
+      "median_s": 3.0538,
+      "mean_s": 3.4468,
+      "p95_s": 5.79548
+    },
+    "terra_medium": {
+      "n": 100,
+      "matches": 75,
+      "disagreements": 3,
+      "abstentions": 22,
+      "errors": 0,
+      "flags": 27,
+      "unflagged_disagreements": 3,
+      "policy_covered": 87,
+      "fallbacks": 0,
+      "usd": "1.04378575",
+      "monthly_usd": "20875.71500000",
+      "monthly_flags": 540000.0,
+      "tokens": {
+        "ordinary": 300,
+        "cached": 135840,
+        "write_30m": 697683,
+        "write_12h": 0,
+        "output": 32918,
+        "input": 833823,
+        "reasoning": 15032
+      },
+      "median_s": 3.82264,
+      "mean_s": 4.86765,
+      "p95_s": 9.49112
+    },
+    "luna_low": {
+      "n": 100,
+      "matches": 72,
+      "disagreements": 2,
+      "abstentions": 12,
+      "errors": 14,
+      "flags": 32,
+      "unflagged_disagreements": 2,
+      "policy_covered": 78,
+      "fallbacks": 0,
+      "usd": "0.101515100",
+      "monthly_usd": "2030.302000000",
+      "monthly_flags": 640000.0,
+      "tokens": {
+        "ordinary": 300,
+        "cached": 140085,
+        "write_30m": 693438,
+        "write_12h": 0,
+        "output": 26809,
+        "input": 833823,
+        "reasoning": 7260
+      },
+      "median_s": 2.23184,
+      "mean_s": 2.4551,
+      "p95_s": 4.27414
+    },
+    "luna_medium": {
+      "n": 100,
+      "matches": 60,
+      "disagreements": 2,
+      "abstentions": 19,
+      "errors": 19,
+      "flags": 41,
+      "unflagged_disagreements": 2,
+      "policy_covered": 71,
+      "fallbacks": 0,
+      "usd": "0.120561775",
+      "monthly_usd": "2411.235500000",
+      "monthly_flags": 820000.0,
+      "tokens": {
+        "ordinary": 300,
+        "cached": 135840,
+        "write_30m": 697683,
+        "write_12h": 0,
+        "output": 63926,
+        "input": 833823,
+        "reasoning": 41818
+      },
+      "median_s": 4.18039,
+      "mean_s": 4.36539,
+      "p95_s": 7.25351
+    },
+    "luna_low_errors": {
+      "n": 100,
+      "matches": 85,
+      "disagreements": 3,
+      "abstentions": 12,
+      "errors": 0,
+      "flags": 20,
+      "unflagged_disagreements": 3,
+      "policy_covered": 91,
+      "fallbacks": 14,
+      "usd": "0.236787600",
+      "monthly_usd": "4735.752000000",
+      "monthly_flags": 400000.0,
+      "tokens": {
+        "ordinary": 342,
+        "cached": 159895,
+        "write_30m": 790702,
+        "write_12h": 0,
+        "output": 29341,
+        "input": 950939,
+        "reasoning": 7416
+      },
+      "median_s": 2.37345,
+      "mean_s": 2.88944,
+      "p95_s": 6.42735
+    },
+    "luna_low_unresolved": {
+      "n": 100,
+      "matches": 88,
+      "disagreements": 3,
+      "abstentions": 9,
+      "errors": 0,
+      "flags": 17,
+      "unflagged_disagreements": 3,
+      "policy_covered": 91,
+      "fallbacks": 26,
+      "usd": "0.356088850",
+      "monthly_usd": "7121.777000000",
+      "monthly_flags": 340000.0,
+      "tokens": {
+        "ordinary": 378,
+        "cached": 176875,
+        "write_30m": 873547,
+        "write_12h": 0,
+        "output": 32313,
+        "input": 1050800,
+        "reasoning": 8112
+      },
+      "median_s": 2.45222,
+      "mean_s": 3.41433,
+      "p95_s": 8.29826
+    },
+    "luna_medium_errors": {
+      "n": 100,
+      "matches": 76,
+      "disagreements": 3,
+      "abstentions": 21,
+      "errors": 0,
+      "flags": 27,
+      "unflagged_disagreements": 3,
+      "policy_covered": 89,
+      "fallbacks": 19,
+      "usd": "0.304928025",
+      "monthly_usd": "6098.560500000",
+      "monthly_flags": 540000.0,
+      "tokens": {
+        "ordinary": 357,
+        "cached": 162725,
+        "write_30m": 828995,
+        "write_12h": 0,
+        "output": 67691,
+        "input": 992077,
+        "reasoning": 42217
+      },
+      "median_s": 4.63317,
+      "mean_s": 4.98769,
+      "p95_s": 8.81438
+    },
+    "luna_medium_unresolved": {
+      "n": 100,
+      "matches": 83,
+      "disagreements": 3,
+      "abstentions": 14,
+      "errors": 0,
+      "flags": 20,
+      "unflagged_disagreements": 3,
+      "policy_covered": 88,
+      "fallbacks": 38,
+      "usd": "0.495179275",
+      "monthly_usd": "9903.585500000",
+      "monthly_flags": 400000.0,
+      "tokens": {
+        "ordinary": 414,
+        "cached": 189610,
+        "write_30m": 960527,
+        "write_12h": 0,
+        "output": 72578,
+        "input": 1150551,
+        "reasoning": 43506
+      },
+      "median_s": 4.90491,
+      "mean_s": 5.84655,
+      "p95_s": 11.15396
+    }
+  },
+  "terra": {
+    "model": "gpt-6.1-terra",
+    "rates_usd_per_million": {
+      "ordinary": "1.00",
+      "cached": "0.05",
+      "write_30m": "1.25",
+      "write_12h": "2.50",
+      "output": "5.00"
+    },
+    "low": {
+      "run_id": "0df293c4-b54a-42e8-a0da-e8f55457abc7",
+      "n": 100,
+      "outcomes": {
+        "Abstained": 16,
+        "Match": 81,
+        "Disagreement": 3
+      },
+      "errors": {},
+      "assigned": 84,
+      "review_required": 21,
+      "unflagged_disagreements": 3,
+      "api_cites_expected": 88,
+      "model_cites_expected": 96,
+      "api_exact_reference": 28,
+      "joint_match": 78,
+      "model_ratings": {
+        "1": {
+          "n": 0,
+          "outcomes": {}
+        },
+        "2": {
+          "n": 5,
+          "outcomes": {
+            "Abstained": 5
+          }
+        },
+        "3": {
+          "n": 1,
+          "outcomes": {
+            "Abstained": 1
+          }
+        },
+        "4": {
+          "n": 51,
+          "outcomes": {
+            "Match": 40,
+            "Abstained": 9,
+            "Disagreement": 2
+          }
+        },
+        "5": {
+          "n": 43,
+          "outcomes": {
+            "Match": 41,
+            "Disagreement": 1,
+            "Abstained": 1
+          }
+        }
+      },
+      "total_tokens": 853477,
+      "tokens": {
+        "ordinary": 300,
+        "cached": 140085,
+        "write_30m": 693438,
+        "write_12h": 0,
+        "output": 19654,
+        "input": 833823,
+        "reasoning": 2691
+      },
+      "costs_usd": {
+        "ordinary": "0.0003",
+        "cached": "0.00700425",
+        "write_30m": "0.8667975",
+        "write_12h": "0.00",
+        "output": "0.09827"
+      },
+      "estimated_usd": "0.97237175",
+      "elapsed_seconds": 117.77,
+      "median_line_ms": 3053.7960000000003,
+      "attempts": 100,
+      "metered_responses": 100
+    },
+    "medium": {
+      "run_id": "f03d8ca5-c440-4e97-8476-e34c7fcc3335",
+      "n": 100,
+      "outcomes": {
+        "Abstained": 22,
+        "Match": 75,
+        "Disagreement": 3
+      },
+      "errors": {},
+      "assigned": 78,
+      "review_required": 27,
+      "unflagged_disagreements": 3,
+      "api_cites_expected": 87,
+      "model_cites_expected": 95,
+      "api_exact_reference": 24,
+      "joint_match": 72,
+      "model_ratings": {
+        "1": {
+          "n": 0,
+          "outcomes": {}
+        },
+        "2": {
+          "n": 6,
+          "outcomes": {
+            "Abstained": 6
+          }
+        },
+        "3": {
+          "n": 3,
+          "outcomes": {
+            "Abstained": 3
+          }
+        },
+        "4": {
+          "n": 46,
+          "outcomes": {
+            "Disagreement": 1,
+            "Match": 35,
+            "Abstained": 10
+          }
+        },
+        "5": {
+          "n": 45,
+          "outcomes": {
+            "Match": 40,
+            "Abstained": 3,
+            "Disagreement": 2
+          }
+        }
+      },
+      "total_tokens": 866741,
+      "tokens": {
+        "ordinary": 300,
+        "cached": 135840,
+        "write_30m": 697683,
+        "write_12h": 0,
+        "output": 32918,
+        "input": 833823,
+        "reasoning": 15032
+      },
+      "costs_usd": {
+        "ordinary": "0.0003",
+        "cached": "0.006792",
+        "write_30m": "0.87210375",
+        "write_12h": "0.00",
+        "output": "0.16459"
+      },
+      "estimated_usd": "1.04378575",
+      "elapsed_seconds": 198.975,
+      "median_line_ms": 3822.6385,
+      "attempts": 100,
+      "metered_responses": 100
+    },
+    "combined": {
+      "total_tokens": 1720218,
+      "estimated_usd": "2.01615750"
+    },
+    "verified_pairs": 100,
+    "sample_sha256": "19c52976a56ad7d837105173c4dc82fb3d12420940543b8df0166a0abd0d4b85",
+    "changes": {
+      "Both missed": 19,
+      "Lost match": 6,
+      "Retained match": 75
+    }
+  },
+  "luna": {
+    "model": "gpt-6-luna",
+    "rates_usd_per_million": {
+      "ordinary": "0.10",
+      "cached": "0.01",
+      "write_30m": "0.125",
+      "write_12h": "0.25",
+      "output": "0.50"
+    },
+    "low": {
+      "run_id": "71eedb65-b6fc-4a15-b395-31a3037c6418",
+      "n": 100,
+      "outcomes": {
+        "Abstained": 12,
+        "Match": 72,
+        "Error": 14,
+        "Disagreement": 2
+      },
+      "errors": {
+        "Model did not provide grounded invoice evidence": 14
+      },
+      "assigned": 74,
+      "review_required": 32,
+      "unflagged_disagreements": 2,
+      "api_cites_expected": 78,
+      "model_cites_expected": 82,
+      "api_exact_reference": 29,
+      "joint_match": 70,
+      "model_ratings": {
+        "1": {
+          "n": 0,
+          "outcomes": {}
+        },
+        "2": {
+          "n": 3,
+          "outcomes": {
+            "Abstained": 3
+          }
+        },
+        "3": {
+          "n": 4,
+          "outcomes": {
+            "Match": 1,
+            "Abstained": 3
+          }
+        },
+        "4": {
+          "n": 32,
+          "outcomes": {
+            "Match": 26,
+            "Abstained": 4,
+            "Disagreement": 2
+          }
+        },
+        "5": {
+          "n": 47,
+          "outcomes": {
+            "Match": 45,
+            "Abstained": 2
+          }
+        }
+      },
+      "total_tokens": 860632,
+      "tokens": {
+        "ordinary": 300,
+        "cached": 140085,
+        "write_30m": 693438,
+        "write_12h": 0,
+        "output": 26809,
+        "input": 833823,
+        "reasoning": 7260
+      },
+      "costs_usd": {
+        "ordinary": "0.00003",
+        "cached": "0.00140085",
+        "write_30m": "0.08667975",
+        "write_12h": "0.00",
+        "output": "0.0134045"
+      },
+      "estimated_usd": "0.1015151",
+      "elapsed_seconds": 91.802,
+      "median_line_ms": 2231.8410000000003,
+      "attempts": 100,
+      "metered_responses": 100
+    },
+    "medium": {
+      "run_id": "82664191-22fe-46ea-a203-350e44b1ae1f",
+      "n": 100,
+      "outcomes": {
+        "Abstained": 19,
+        "Match": 60,
+        "Error": 19,
+        "Disagreement": 2
+      },
+      "errors": {
+        "Model did not provide grounded invoice evidence": 19
+      },
+      "assigned": 62,
+      "review_required": 41,
+      "unflagged_disagreements": 2,
+      "api_cites_expected": 71,
+      "model_cites_expected": 77,
+      "api_exact_reference": 20,
+      "joint_match": 56,
+      "model_ratings": {
+        "1": {
+          "n": 0,
+          "outcomes": {}
+        },
+        "2": {
+          "n": 1,
+          "outcomes": {
+            "Abstained": 1
+          }
+        },
+        "3": {
+          "n": 9,
+          "outcomes": {
+            "Abstained": 9
+          }
+        },
+        "4": {
+          "n": 34,
+          "outcomes": {
+            "Abstained": 7,
+            "Disagreement": 2,
+            "Match": 25
+          }
+        },
+        "5": {
+          "n": 37,
+          "outcomes": {
+            "Match": 35,
+            "Abstained": 2
+          }
+        }
+      },
+      "total_tokens": 897749,
+      "tokens": {
+        "ordinary": 300,
+        "cached": 135840,
+        "write_30m": 697683,
+        "write_12h": 0,
+        "output": 63926,
+        "input": 833823,
+        "reasoning": 41818
+      },
+      "costs_usd": {
+        "ordinary": "0.00003",
+        "cached": "0.0013584",
+        "write_30m": "0.087210375",
+        "write_12h": "0.00",
+        "output": "0.031963"
+      },
+      "estimated_usd": "0.120561775",
+      "elapsed_seconds": 155.253,
+      "median_line_ms": 4180.3865000000005,
+      "attempts": 100,
+      "metered_responses": 100
+    },
+    "combined": {
+      "total_tokens": 1758381,
+      "estimated_usd": "0.222076875"
+    },
+    "verified_pairs": 100,
+    "sample_sha256": "19c52976a56ad7d837105173c4dc82fb3d12420940543b8df0166a0abd0d4b85",
+    "changes": {
+      "Both missed": 23,
+      "Lost match": 17,
+      "Retained match": 55,
+      "Recovered": 5
+    }
+  },
+  "assumptions": {
+    "pricing_date": "2026-12-12",
+    "pricing_source": "https://developers.openai.com/api/docs/pricing",
+    "subsidiaries": 40,
+    "peak_fraction": 0.8,
+    "peak_days": 3,
+    "active_hours_per_day": 10,
+    "flags": "Review required in final selected result. No reviewer ground truth.",
+    "latency": "Seconds from initial admission through policy checks. Fallback adds measured per-line service times, nearest-rank p95.",
+    "routing": "Simulated. Errors route failed responses to Terra low. Unresolved also routes abstentions. Both calls are charged.",
+    "labels": "Human postings measure historical agreement on the October development sample. No review flags are available."
+  },
+  "pipeline": "diagnostics-1"
+}

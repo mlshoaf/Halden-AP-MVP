@@ -1,0 +1,54 @@
+{
+  "contract_version": "0.2",
+  "ruleset_version": "0.2.0",
+  "request_id": "illustrative-03_capital_review",
+  "results": [
+    {
+      "input_index": 0,
+      "invoice_id": "PH1-ASSET",
+      "status": "decided",
+      "account": "1500",
+      "candidate_accounts": [],
+      "confidence": {
+        "level": "high",
+        "basis": [
+          "Stated useful life exceeds one year and unit cost meets the effective capitalization threshold; asset coding requires review."
+        ]
+      },
+      "decision_source": "rules",
+      "requires_review": true,
+      "review_reasons": [
+        "capital_or_prepaid"
+      ],
+      "explanation": "Stated useful life exceeds one year and unit cost meets the effective capitalization threshold; asset coding requires review.",
+      "policy_refs": [
+        "3.1",
+        "3.2",
+        "A.1",
+        "6.4"
+      ],
+      "matched_rule_ids": [
+        "REC-OFFICE",
+        "CAP-UNIT",
+        "MEM-CAP",
+        "RV-ASSET"
+      ],
+      "missing_information": [],
+      "evidence": {
+        "policy_version": "7",
+        "policy_sha256": "08370f131234fb1ca99b35b6257e35373067aba5f1a5fbbeb1bc9af199a66771",
+        "vendor_status": "known_from_snapshot",
+        "input_quotes": [
+          "Office engineering workstation, stated useful life five years"
+        ],
+        "history_invoice_ids": [],
+        "model": null,
+        "usage": {
+          "input_tokens": 0,
+          "output_tokens": 0,
+          "cached_input_tokens": 0
+        }
+      }
+    }
+  ]
+}

@@ -1,0 +1,11 @@
+* text=auto
+*.py text eol=lf
+*.md text eol=lf
+*.json text eol=lf
+*.txt text eol=lf
+*.pdf binary
+*.xlsx binary
+# Preserve signed source bytes on Windows, macOS and Linux.
+policy.md -text
+ap_history.csv -text
+specs/rule_catalog.json -text

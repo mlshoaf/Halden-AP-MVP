@@ -1,0 +1,120 @@
+{
+  "$defs": {
+    "InvoiceLine": {
+      "additionalProperties": false,
+      "properties": {
+        "invoice_id": {
+          "maxLength": 120,
+          "minLength": 1,
+          "title": "Invoice Id",
+          "type": "string"
+        },
+        "invoice_date": {
+          "format": "date",
+          "title": "Invoice Date",
+          "type": "string"
+        },
+        "vendor": {
+          "maxLength": 300,
+          "minLength": 1,
+          "title": "Vendor",
+          "type": "string"
+        },
+        "description": {
+          "maxLength": 6000,
+          "minLength": 1,
+          "title": "Description",
+          "type": "string"
+        },
+        "quantity": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "string"
+            }
+          ],
+          "title": "Quantity"
+        },
+        "unit_price": {
+          "anyOf": [
+            {
+              "minimum": 0.0,
+              "type": "number"
+            },
+            {
+              "type": "string"
+            }
+          ],
+          "title": "Unit Price"
+        },
+        "amount": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "string"
+            }
+          ],
+          "title": "Amount"
+        },
+        "service_start": {
+          "anyOf": [
+            {
+              "format": "date",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Service Start"
+        },
+        "service_end": {
+          "anyOf": [
+            {
+              "format": "date",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Service End"
+        }
+      },
+      "required": [
+        "invoice_id",
+        "invoice_date",
+        "vendor",
+        "description",
+        "quantity",
+        "unit_price",
+        "amount"
+      ],
+      "title": "InvoiceLine",
+      "type": "object"
+    }
+  },
+  "additionalProperties": false,
+  "properties": {
+    "lines": {
+      "items": {
+        "$ref": "#/$defs/InvoiceLine"
+      },
+      "maxItems": 100,
+      "minItems": 1,
+      "title": "Lines",
+      "type": "array"
+    }
+  },
+  "required": [
+    "lines"
+  ],
+  "title": "CodeRequest",
+  "type": "object"
+}

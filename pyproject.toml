@@ -1,0 +1,18 @@
+[project]
+name = "halden-ap-coder"
+version = "0.4.0"
+description = "Policy-grounded AP invoice coding API"
+requires-python = ">=3.11"
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+asyncio_mode = "auto"
+asyncio_default_fixture_loop_scope = "function"
+pythonpath = ["."]
+
+markers = [
+    "materiality: typed uncertainty and policy materiality checks",
+    "verification: bounded second-pass review and paired comparisons",
+    "applicability: applicable uncertainty fields and preserved policy controls",
+    "coverage: invoice-specific policy retrieval and dated exceptions",
+]

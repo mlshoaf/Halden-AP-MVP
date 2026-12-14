@@ -1,0 +1,17 @@
+.env
+.env.*
+!.env.example
+.venv/
+.cache/
+__pycache__/
+.pytest_cache/
+*.pyc
+*.egg-info/
+evaluation/live-results*.json
+evaluation/live-results*.jsonl
+evaluation/*.sqlite
+evaluation/*.sqlite-*
+evaluation/gold-*.csv
+evaluation/gold-*.json
+*.zip
+smoke-results.csv

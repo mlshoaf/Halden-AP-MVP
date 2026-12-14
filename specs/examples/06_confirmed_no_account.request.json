@@ -1,0 +1,15 @@
+{
+  "lines": [
+    {
+      "invoice_id": "PH1-GIFT",
+      "invoice_date": "2026-11-05",
+      "vendor": "Alliance Install & Repair",
+      "description": "General gift card for personal use",
+      "quantity": "1",
+      "unit_price": "75.00",
+      "amount": "75.00",
+      "service_start": null,
+      "service_end": null
+    }
+  ]
+}

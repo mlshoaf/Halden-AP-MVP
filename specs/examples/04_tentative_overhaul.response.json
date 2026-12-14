@@ -1,0 +1,74 @@
+{
+  "contract_version": "0.2",
+  "ruleset_version": "0.2.0",
+  "request_id": "illustrative-04_tentative_overhaul",
+  "results": [
+    {
+      "input_index": 0,
+      "invoice_id": "PH1-OVERHAUL",
+      "status": "abstained",
+      "account": null,
+      "candidate_accounts": [
+        {
+          "account": "6200",
+          "basis": "Applicable if the work only restores original condition.",
+          "policy_refs": [
+            "3.4"
+          ]
+        },
+        {
+          "account": "1500",
+          "basis": "Applicable if the work extends life or capacity; the line meets the effective amount threshold.",
+          "policy_refs": [
+            "3.4",
+            "A.1"
+          ]
+        }
+      ],
+      "confidence": {
+        "level": "tentative",
+        "basis": [
+          "The stated overhaul supports two conditional treatments; the decisive improvement fact is missing."
+        ]
+      },
+      "decision_source": "rules",
+      "requires_review": true,
+      "review_reasons": [
+        "ambiguous_classification",
+        "insufficient_information"
+      ],
+      "explanation": "The stated overhaul supports two conditional treatments; the decisive improvement fact is missing.",
+      "policy_refs": [
+        "3.4",
+        "A.1",
+        "1.3"
+      ],
+      "matched_rule_ids": [
+        "MEM-CAP",
+        "SAFE-UNCERTAIN"
+      ],
+      "missing_information": [
+        {
+          "field": "extends_life_or_capacity",
+          "affects": "account",
+          "question": "Does the overhaul extend useful life or increase capacity, or only restore original condition?"
+        }
+      ],
+      "evidence": {
+        "policy_version": "7",
+        "policy_sha256": "08370f131234fb1ca99b35b6257e35373067aba5f1a5fbbeb1bc9af199a66771",
+        "vendor_status": "known_from_snapshot",
+        "input_quotes": [
+          "Conveyor lift table, full hydraulic overhaul"
+        ],
+        "history_invoice_ids": [],
+        "model": null,
+        "usage": {
+          "input_tokens": 0,
+          "output_tokens": 0,
+          "cached_input_tokens": 0
+        }
+      }
+    }
+  ]
+}

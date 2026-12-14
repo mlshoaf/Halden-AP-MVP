@@ -1,0 +1,14 @@
+.env
+.env.*
+!.env.example
+.venv
+.cache
+.git
+.pytest_cache
+**/__pycache__
+**/*.pyc
+evaluation/live-results*
+evaluation/gold-*
+evaluation/*.sqlite*
+*.zip
+reports/

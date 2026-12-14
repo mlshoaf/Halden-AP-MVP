@@ -1,0 +1,54 @@
+{
+  "contract_version": "0.2",
+  "ruleset_version": "0.2.0",
+  "request_id": "illustrative-06_confirmed_no_account",
+  "results": [
+    {
+      "input_index": 0,
+      "invoice_id": "PH1-GIFT",
+      "status": "decided",
+      "account": null,
+      "candidate_accounts": [],
+      "confidence": {
+        "level": "high",
+        "basis": [
+          "The explicit personal gift-card purchase is excluded from the permitted chart; this is a supported exclusion finding, not missing information."
+        ]
+      },
+      "decision_source": "rules",
+      "requires_review": true,
+      "review_reasons": [
+        "no_account"
+      ],
+      "explanation": "The explicit personal gift-card purchase is excluded from the permitted chart; this is a supported exclusion finding, not missing information.",
+      "policy_refs": [
+        "1.4",
+        "6.5",
+        "6.1",
+        "1.3"
+      ],
+      "matched_rule_ids": [
+        "REC-OUTSIDE",
+        "GOV-NO-ACCOUNT",
+        "RV-NO-ACCOUNT",
+        "RV-SMALL"
+      ],
+      "missing_information": [],
+      "evidence": {
+        "policy_version": "7",
+        "policy_sha256": "08370f131234fb1ca99b35b6257e35373067aba5f1a5fbbeb1bc9af199a66771",
+        "vendor_status": "known_from_snapshot",
+        "input_quotes": [
+          "General gift card for personal use"
+        ],
+        "history_invoice_ids": [],
+        "model": null,
+        "usage": {
+          "input_tokens": 0,
+          "output_tokens": 0,
+          "cached_input_tokens": 0
+        }
+      }
+    }
+  ]
+}
