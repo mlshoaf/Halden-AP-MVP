@@ -2,19 +2,23 @@
 
 Submit invoice lines to get a general ledger account recommendation, a review decision, a checkable explanation and policy references. The service can withhold an account and explain what is missing. Approval and posting stay with Accounts Payable.
 
-## Start the service
+## Start with one command
 
-Use Python 3.12 with pip, venv and SQLite FTS5. The launcher accepts Python 3.11 or later. Extract the project to a writable folder and open a terminal beside `run.py`. The first launch downloads pinned packages. Live coding also needs internet access and your own OpenAI API key with access to the selected model.
-
-If `OPENAI_API_KEY` is already set in your environment, start immediately. Otherwise copy [.env.example](.env.example) to `.env` beside `run.py`, fill in the key locally and save. The operating system environment takes precedence. Keep credentials out of source control.
+Extract the ZIP and open a terminal in the folder containing `run.py`. Use Python 3.12 with pip, venv and SQLite FTS5. The first launch needs internet access to install dependencies.
 
 ```sh
 python run.py
 ```
 
-This creates a local virtual environment, installs dependencies, indexes the supplied history and starts FastAPI at [127.0.0.1:8000](http://127.0.0.1:8000/docs). Leave the terminal open. Stop with Ctrl+C and restart after changing settings. On Windows, `py -3.12 run.py` also works with the Python launcher.
+1. **Enter your OpenAI API key** when prompted. Paste the value only and press Enter. The terminal hides the characters. The key stays in memory until you stop the server. You can press Enter without a key to explore the docs.
+2. Wait for **Application startup complete**. Open [the local API](http://127.0.0.1:8000/docs) and expand **POST /v2/code**.
+3. Choose **Try it out** and **Execute** to classify a sample. Live submissions use your OpenAI credits. Stop the service with Ctrl+C.
 
-**First check.** In a second terminal in the same directory, run `python run.py smoke`. This checks the server without using model credits. Then run `python run.py smoke --live` for two paid example lines and a CSV link. See the [step-by-step test guide](TESTING.md) for expected output, offline tests and troubleshooting.
+**Already configured?** If `OPENAI_API_KEY` is set, the same command starts without prompting. An existing local `.env` also works. Environment variables take precedence. Non-interactive processes never wait for keyboard input. With no key they start in docs-only mode. No API call or key validation occurs at startup.
+
+On Windows, `py -3.12 run.py` is equivalent if the Python launcher is installed. The included [.env.example](.env.example) lists optional settings. Keep keys out of Git and synced folders.
+
+**Check the installation.** Run `python run.py smoke` in a second terminal in this folder. This checks the server for free. Run `python run.py smoke --live` for two billable examples and a CSV link. Both commands talk to the running server, so no second key entry is needed. See [testing and troubleshooting](TESTING.md).
 
 ## Call the API
 
@@ -64,12 +68,12 @@ The model's separate `model_confidence` and `model_rationale` describe its purch
 | `GET /v2/runs/{run_id}/export.csv` | Download all rows with recommendations, reasons and model diagnostics. |
 | `POST /v2/audit` | Compare [labeled lines](examples/gold-audit-request.json) to their historical postings. The classifier receives neither target column. |
 
-See the [request schema](specs/request.schema.json), [v2 response schema](specs/review-response.schema.json) and [running OpenAPI specification](http://127.0.0.1:8000/openapi.json). The deprecated v1 route is retained for compatibility.
+See the [request schema](specs/request.schema.json), [v2 response schema](specs/review-response.schema.json) and [running OpenAPI specification](http://127.0.0.1:8000/openapi.json). The active contract is 0.5. Use `/v2/code` for coding. This version removes the deprecated v1 route, the duplicate initial decision and second-assessment fields. Existing saved runs remain readable.
 
 ## Design and limits
 
 1. [Retrieval](ap_coder/retrieval.py) selects dated passages from [policy v7](policy.md) using full-text search and purchase cues. It supplies at most three similar, earlier invoices from the indexed [history](ap_history.csv). The policy governs. Human postings can contain mistakes.
-2. [The interpreter](ap_coder/provider.py) uses OpenAI to turn descriptions into structured purchase facts. [The review pipeline](ap_coder/review.py) checks evidence and distinguishes uncertainties that change a decision from immaterial details. The default is `gpt-6.1-terra`, low reasoning, single pass. It had the highest historical agreement among the four individual configurations tested and avoided the evidence failures observed with Luna. A second pass remains experimental.
+2. [The interpreter](ap_coder/provider.py) uses OpenAI to turn descriptions into structured purchase facts. [The review pipeline](ap_coder/review.py) checks evidence and distinguishes uncertainties that change a decision from immaterial details. The default is `gpt-6.1-terra`, low reasoning, single pass. It had the highest historical agreement among the four individual configurations tested and avoided the evidence failures observed with Luna. Each line gets one assessment. A transient provider error can trigger a transport retry.
 3. [Rules](ap_coder/rules.py) apply amounts, dates, exceptions and mandatory controls in Python. [The rule catalog](RULES.md) records assumptions, including inclusive service dates and conservative credit treatment. Earlier text-recognition experiments are outside the v2 coding path. Policy changes require review of the pinned policy and rules together.
 4. [The API](ap_coder/api.py) saves requests and results through [SQLite](ap_coder/results.py) in `evaluation/results.sqlite`. Submitting again creates a new run. Incoming lines do not change posted vendor history.
 

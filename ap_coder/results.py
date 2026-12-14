@@ -162,8 +162,7 @@ class ResultsStore:
                   "candidate_accounts", "account_match", "policy_ref_match", "policy_ref_exact_match", "joint_match",
                   "label_check", "input_errors", "explanation", "confidence_label", "confidence_basis", "review_reasons",
                   "missing_information", "decision_source", "model", "policy_sha256", "input_tokens", "output_tokens",
-                  "materiality_checks", "pipeline_mode", "initial_account", "initial_status", "initial_confidence",
-                  "verification_status", "verification_findings", "initial_elapsed_ms", "verification_elapsed_ms", "audit",
+                  "materiality_checks", "initial_elapsed_ms", "audit",
                   "model_nature", "model_support", "model_rationale", "model_confidence", "model_policy_refs",
                   "model_quotes", "model_uncertainties", "cached_input_tokens", "initial_reasoning_tokens",
                   "initial_cache_write_tokens", "initial_cache_write_12h_tokens", "initial_request_sha256"]
@@ -183,7 +182,6 @@ class ResultsStore:
                 result = row["result"] or {}
                 evidence = result.get("evidence", {})
                 audit = result.get("audit") or {}
-                initial = audit.get("initial_decision") or {}
                 facts = audit.get("initial_facts") or {}
                 item.update(model_nature=facts.get("nature"), model_support=facts.get("support_kind"),
                             model_rationale=facts.get("model_rationale"), model_confidence=facts.get("model_confidence"),
@@ -204,15 +202,11 @@ class ResultsStore:
                             input_tokens=evidence.get("usage", {}).get("input_tokens"),
                             output_tokens=evidence.get("usage", {}).get("output_tokens"),
                             materiality_checks=result.get("materiality_checks", []),
-                            pipeline_mode=audit.get("mode"), initial_account=initial.get("account"),
-                            initial_status=initial.get("status"), initial_confidence=initial.get("confidence", {}).get("level"),
-                            verification_status=audit.get("verification_status"),
-                            verification_findings=(audit.get("verification_facts") or {}).get("findings", []),
-                            initial_elapsed_ms=audit.get("initial_elapsed_ms"), verification_elapsed_ms=audit.get("verification_elapsed_ms"),
+                            initial_elapsed_ms=audit.get("initial_elapsed_ms"),
                             audit=audit)
                 for key in ("expected_policy_refs", "predicted_policy_refs", "candidate_accounts", "label_check", "input_errors"):
                     item[key] = encode(item[key])
-                for key in ("confidence_basis", "review_reasons", "missing_information", "materiality_checks", "verification_findings", "audit"):
+                for key in ("confidence_basis", "review_reasons", "missing_information", "materiality_checks", "audit"):
                     item[key] = encode(item[key])
                 writer.writerow(item)
             yield stream.getvalue()

@@ -16,8 +16,7 @@ from .config import ROOT, Settings
 from .models import Decision, Evidence, Facts, InvoiceLine, Usage
 from .retrieval import HistoryStore, PolicyStore
 from .rules import decide
-from .service import SUPPORTED_POLICY_SHA256
-from .review import ReviewDecision, ReviewService
+from .review import SUPPORTED_POLICY_SHA256, ReviewDecision, ReviewService
 from evaluation.cases import CASES
 
 
@@ -176,7 +175,7 @@ def main():
         parser.error("Use --limit 1..50 and --historical-sample 0..500")
     if args.mode == "rules" and args.historical_sample:
         parser.error("Historical classification requires --mode live")
-    settings = Settings.from_env()
+    settings = Settings.for_cli() if args.mode == "live" else Settings.from_env()
     if args.mode == "live" and not settings.api_key:
         parser.error("Set OPENAI_API_KEY in the local .env or environment before live evaluation")
     cases = [c for c in CASES if args.split == "all" or c["split"] == args.split][:args.limit]

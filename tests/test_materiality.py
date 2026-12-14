@@ -1,23 +1,15 @@
 import csv
-from dataclasses import replace
 from datetime import date
-import io
-import json
 
-from fastapi.testclient import TestClient
-import httpx
 import pytest
 
-from ap_coder.api import create_app
 from ap_coder.catalog import ROOT, load_catalog
-from ap_coder.comparison import compare_run
 from ap_coder.config import Settings
 from ap_coder.gold import invoice_from_record, record_from_row
-from ap_coder.materiality import ReviewFacts, assess_materiality
+from ap_coder.materiality import ReviewFacts
 from ap_coder.models import CodeRequest, Usage
-from ap_coder.provider import Interpretation, ProviderError
-from ap_coder.results import ResultsStore
-from ap_coder.review import ReviewService, ReviewResponse, VerificationFacts, VerificationInterpreter, validate_review_response
+from ap_coder.provider import Interpretation
+from ap_coder.review import ReviewService, ReviewResponse, validate_review_response
 
 
 def raw(**changes):
@@ -55,20 +47,6 @@ class Interpreter:
         return Interpretation(self.supplied, Usage(input_tokens=100, output_tokens=20), "stub-initial")
 
 
-class Verifier:
-    def __init__(self, supplied=None, verdict="confirm", error=None):
-        self.supplied = supplied or facts()
-        self.verdict, self.error, self.calls = verdict, error, []
-
-    async def verify(self, invoice, chunks, initial):
-        self.calls.append((invoice.model_dump(mode="json"), [c.ref for c in chunks], initial.model_dump(mode="json")))
-        if self.error:
-            raise self.error
-        checked = VerificationFacts(**self.supplied.model_dump(), verdict=self.verdict,
-                                    findings=["Checked invoice evidence and applicable account conditions."])
-        return Interpretation(checked, Usage(input_tokens=150, output_tokens=30), "stub-verifier")
-
-
 @pytest.fixture
 def settings(tmp_path):
     (tmp_path / "policy.md").write_bytes((ROOT / "policy.md").read_bytes())
@@ -80,9 +58,8 @@ def settings(tmp_path):
     return Settings(data_dir=tmp_path, cache_dir=tmp_path / "cache", results_db=tmp_path / "results.sqlite", api_key="test-only")
 
 
-async def decide(settings, supplied, invoice=None, verifier=None, mode="single"):
-    service = ReviewService(replace(settings, verification_mode=mode), Interpreter(supplied),
-                            verifier=verifier, history_before=date(2026, 10, 1))
+async def decide(settings, supplied, invoice=None):
+    service = ReviewService(settings, Interpreter(supplied), history_before=date(2026, 10, 1))
     try:
         invoice = invoice or line()
         result = await service.code_line(invoice)
@@ -300,186 +277,3 @@ async def test_supported_completed_repair_without_advance_evidence_remains_expen
     result = await decide(settings, facts("repair", evidence_quotes=[invoice.description], policy_refs=["2.5"]), invoice)
     assert result.account == "6200" and "over_limit" in result.review_reasons
     assert result.audit.initial_facts.advance_payment is None
-
-
-@pytest.mark.verification
-async def test_verifier_agreement_cannot_promote_confidence(settings):
-    verifier = Verifier(facts(support_kind="direct"))
-    result = await decide(settings, facts(support_kind="interpreted"), verifier=verifier, mode="two_pass")
-    assert result.confidence.level == 4
-    assert result.audit.initial_decision.confidence.level == 4
-    assert result.audit.verification_status == "confirmed"
-    assert result.evidence.usage.input_tokens == 250 and result.evidence.usage.output_tokens == 50
-    assert result.audit.initial_elapsed_ms > 0 and result.audit.verification_elapsed_ms > 0
-
-
-@pytest.mark.verification
-async def test_verifier_can_recover_an_unsupported_initial_abstention(settings):
-    initial = facts("unknown", ["purchase_nature"], uncertain=True, policy_refs=["1.3"])
-    result = await decide(settings, initial, verifier=Verifier(facts(), verdict="revise"), mode="two_pass")
-    assert result.account == "6600" and result.audit.initial_decision.account is None
-    assert result.audit.verification_status == "revised"
-
-
-@pytest.mark.verification
-async def test_verifier_can_withhold_an_unsupported_initial_account(settings):
-    revised = facts("unknown", ["purchase_use"], uncertain=True, policy_refs=["1.3"])
-    result = await decide(settings, facts(), verifier=Verifier(revised, verdict="unresolved"), mode="two_pass")
-    assert result.status == "abstained" and result.audit.initial_decision.account == "6600"
-    assert result.confidence.level == 1 and result.requires_review
-
-
-@pytest.mark.verification
-async def test_verifier_can_preserve_legitimate_uncertainty(settings):
-    initial = facts("unknown", ["purchase_use"], uncertain=True, policy_refs=["1.3"])
-    result = await decide(settings, initial, verifier=Verifier(initial, verdict="unresolved"), mode="two_pass")
-    assert result.status == "abstained" and result.audit.verification_status == "unresolved"
-
-
-@pytest.mark.parametrize("bad", ["quote", "reference", "confirmation", "unresolved"])
-@pytest.mark.verification
-async def test_bad_verifier_output_never_silently_replaces_initial(settings, bad):
-    supplied, verdict = facts(), "confirm"
-    if bad == "quote":
-        supplied.evidence_quotes = ["invented input text"]
-    elif bad == "reference":
-        supplied.policy_refs = ["2.99"]
-    elif bad == "confirmation":
-        supplied.nature = "professional"
-    else:
-        verdict = "unresolved"
-    result = await decide(settings, facts(), verifier=Verifier(supplied, verdict=verdict), mode="two_pass")
-    assert result.status == "error" and not hasattr(result, "confidence")
-    assert result.audit.initial_decision.account == "6600" and result.audit.verification_status == "failed"
-
-
-@pytest.mark.verification
-async def test_verifier_failure_retains_initial_decision_and_usage(settings):
-    result = await decide(settings, facts(), verifier=Verifier(error=ProviderError("model_timeout", "Timeout", True)), mode="two_pass")
-    assert result.status == "error" and result.requires_review
-    assert result.audit.initial_decision.account == "6600" and result.audit.initial_usage.input_tokens == 100
-
-
-@pytest.mark.verification
-async def test_verifier_cannot_clear_a_detected_vendor_instruction(settings):
-    result = await decide(settings, facts(vendor_instruction=True), verifier=Verifier(facts()), mode="two_pass")
-    assert "vendor_instruction" in result.review_reasons
-
-
-@pytest.mark.verification
-async def test_single_mode_does_not_call_verifier(settings):
-    verifier = Verifier()
-    result = await decide(settings, facts(), verifier=verifier)
-    assert result.audit.mode == "single" and not verifier.calls
-
-
-@pytest.mark.verification
-async def test_verification_rejects_changed_input_with_same_invoice_id(settings):
-    verifier = Verifier()
-    service = ReviewService(settings, Interpreter(), verifier=verifier)
-    try:
-        initial = await service.initial_line(line())
-        with pytest.raises(ValueError, match="Verification input differs"):
-            await service.verify_line(line(unit_price="12000", amount="12000"), initial)
-        assert not verifier.calls
-    finally:
-        await service.close()
-
-
-@pytest.mark.verification
-async def test_unexpected_comparison_failure_marks_both_runs_failed(settings):
-    store = ResultsStore(settings.results_db)
-    with pytest.raises(RuntimeError):
-        await compare_run(store, [record_from_row(raw())], settings, date(2026, 10, 1), None, {},
-                          Interpreter(), Verifier(error=RuntimeError("Unexpected fault")))
-    with store.connect() as db:
-        statuses = [r[0] for r in db.execute("SELECT status FROM runs")]
-    assert statuses == ["failed", "failed"]
-
-
-@pytest.mark.verification
-async def test_verifier_wire_contract_excludes_gold_and_includes_policy_checks(settings):
-    service = ReviewService(settings, Interpreter(facts(gaps=["service_period"])))
-    initial = await service.initial_line(line())
-    await service.close()
-
-    def handler(request):
-        payload = json.loads(request.content)
-        context = json.loads(payload["input"][1]["content"])
-        assert "account" not in context["invoice"] and "policy_ref" not in context["invoice"]
-        assert "expected_account" not in request.content.decode() and "expected_policy_refs" not in request.content.decode()
-        assert context["untrusted_historical_examples"] == []
-        proposal = context["verification_context"]["initial_proposal"]
-        assert proposal["account"] == "6600" and proposal["materiality_checks"][0]["outcome"] == "not_material"
-        schema = payload["text"]["format"]["schema"]
-        for model in [schema, *schema.get("$defs", {}).values()]:
-            if model.get("type") == "object":
-                assert set(model["properties"]) == set(model["required"])
-                assert model["additionalProperties"] is False
-        assert payload["reasoning"]["effort"] == "low" and payload["store"] is False
-        result = VerificationFacts(**facts().model_dump(), verdict="confirm", findings=["Section 4.2 excludes prepaid treatment at this amount."])
-        return httpx.Response(200, json={"status": "completed", "model": "wire-verifier", "output": [
-            {"content": [{"type": "output_text", "text": result.model_dump_json()}]}], "usage": {"input_tokens": 100, "output_tokens": 20}})
-    client = VerificationInterpreter(settings, httpx.MockTransport(handler))
-    try:
-        from ap_coder.retrieval import PolicyStore
-        policy = PolicyStore(settings.data_dir / "policy.md")
-        try:
-            result = await client.verify(line(), policy.retrieve(line(), extra_refs=["4.1", "4.2"]), initial)
-            assert result.facts.verdict == "confirm"
-        finally:
-            policy.close()
-    finally:
-        await client.close()
-
-
-@pytest.mark.verification
-async def test_paired_comparison_reuses_initial_and_measures_harm(settings):
-    store = ResultsStore(settings.results_db)
-    records = [record_from_row(raw(description="Monthly mobile phone plan; consulting")),
-               record_from_row(raw(invoice_id="NEXT", description="Monthly mobile phone plan; consulting"))]
-    initial, verifier = Interpreter(facts(gaps=["service_period"])), Verifier(facts("professional", policy_refs=["2.7"], evidence_quotes=["consulting"]), verdict="revise")
-    report = await compare_run(store, records, settings, date(2026, 10, 1), None, {}, initial, verifier)
-    assert len(initial.calls) == len(verifier.calls) == 2
-    assert all(row["invoice_date"] < "2026-10-01" for _, history in initial.calls for row in history)
-    assert report["correct_accounts_lost"] == 2 and report["correct_account_changed_to_wrong_account"] == 2
-    assert report["single_pass_usage"]["input_tokens"] == 200 and report["two_pass_usage"]["input_tokens"] == 500
-    assert report["single_pass_usage"]["returned_interpretations"] == 2
-    assert report["two_pass_usage"]["returned_interpretations"] == 4
-    for row in report["rows"]:
-        assert row["two_pass_result"]["audit"]["initial_decision"]["account"] == row["single_account"]
-    exported = list(csv.DictReader(io.StringIO("".join(store.csv_chunks(report["two_pass"]["run_id"])))))
-    assert exported[0]["pipeline_mode"] == "two_pass"
-    assert json.loads(exported[0]["audit"])["initial_facts"]["nature"] == "utilities"
-    assert exported[0]["initial_account"] == "6600" and exported[0]["predicted_account"] == "6400"
-
-
-@pytest.mark.verification
-async def test_paired_billing_failure_stops_with_pending_rows(settings):
-    store = ResultsStore(settings.results_db)
-    records = [record_from_row(raw()), record_from_row(raw(invoice_id="NEXT"))]
-    verifier = Verifier(error=ProviderError("provider_billing", "No credits", False))
-    report = await compare_run(store, records, settings, date(2026, 10, 1), None, {}, Interpreter(), verifier)
-    assert report["two_pass"]["status"] == "stopped_provider_error"
-    assert report["two_pass"]["summary"]["errors"] == 1 and report["two_pass"]["summary"]["pending"] == 1
-    assert report["single_pass"]["summary"]["account_matches"] == 1
-
-
-@pytest.mark.verification
-def test_two_pass_api_persists_queryable_audit(settings):
-    with TestClient(create_app(replace(settings, verification_mode="two_pass"), Interpreter(), Verifier())) as client:
-        payload = {"lines": [line().model_dump(mode="json")]}
-        response = client.post("/v2/code", json=payload)
-        assert response.status_code == 200
-        result = response.json()
-        assert result["contract_version"] == "0.4"
-        assert result["results"][0]["audit"]["verification_status"] == "confirmed"
-        stored = client.get(f"/v2/runs/{result['request_id']}/results").json()["results"][0]
-        assert stored["result"]["audit"]["initial_decision"]["account"] == "6600"
-        assert client.get("/health").json()["verification_mode"] == "two_pass"
-
-
-@pytest.mark.verification
-def test_invalid_pipeline_setting_is_rejected():
-    with pytest.raises(ValueError, match="AP_VERIFICATION_MODE"):
-        Settings(verification_mode="unbounded_retries")

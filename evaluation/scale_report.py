@@ -9,8 +9,7 @@ from statistics import mean, median
 
 from ap_coder.catalog import ROOT
 from ap_coder.results import ResultsStore
-from evaluation.effort_report import compare, export
-from evaluation.effort_trial import LUNA, TERRA
+from evaluation.effort_report import LUNA, TERRA, compare, export
 
 
 def verify_pairing(runs):

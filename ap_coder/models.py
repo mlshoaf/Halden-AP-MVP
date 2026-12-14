@@ -1,7 +1,7 @@
 """Public contract and the deliberately narrow model-to-rules contract."""
 from datetime import date
 from decimal import Decimal, ROUND_HALF_UP
-from typing import Annotated, Literal
+from typing import Literal
 
 from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
 
@@ -115,8 +115,3 @@ class LineError(StrictModel):
     error_code: str
     message: str
     retryable: bool
-
-
-class CodeResponse(StrictModel):
-    request_id: str
-    results: list[Annotated[Decision | LineError, Field(discriminator="status")]]

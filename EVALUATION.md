@@ -4,7 +4,7 @@
 
 ## Packaged version
 
-The [release measurements](specs/release-evaluation.json) include the results for the single-pass `selective-1` pipeline with policy 7. [Reproduction steps](TESTING.md) separate offline and paid runs.
+The [recorded measurements](specs/release-evaluation.json) cover the single-pass `selective-1` pipeline with policy 7 before the launcher and response cleanup. The figures below are the original results. The current release retains that interpretation and rule logic. [Reproduction steps](TESTING.md) separate offline and paid runs.
 
 | Check | Measured result | What it establishes |
 | --- | --- | --- |

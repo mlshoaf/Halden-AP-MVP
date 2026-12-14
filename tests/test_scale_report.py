@@ -4,8 +4,7 @@ from decimal import Decimal
 
 import pytest
 
-from evaluation.effort_report import cost, details, measured_usage
-from evaluation.effort_trial import fingerprint, LUNA, TERRA
+from evaluation.effort_report import LUNA, TERRA, cost, details, measured_usage
 from evaluation.scale_report import scenario, verify_pairing
 
 
@@ -39,13 +38,6 @@ def test_rejected_evidence_still_costs_money_without_inventing_diagnostics():
     record["result"]["audit"]["initial_request_sha256"] = "other"
     with pytest.raises(ValueError, match="fingerprint"):
         details(record, [event()], LUNA)
-
-
-def test_fingerprint_only_normalizes_model_id_without_modifying_payload():
-    data = dict(input=["original"], model=LUNA, max_output_tokens=3000)
-    assert fingerprint(data, TERRA) == fingerprint(dict(data, model=TERRA), TERRA)
-    assert fingerprint(data, TERRA) != fingerprint(dict(data, input=["other"]), TERRA)
-    assert data["model"] == LUNA
 
 
 def test_four_way_check_detects_modified_request_or_missing_row():

@@ -15,3 +15,5 @@ evaluation/gold-*.csv
 evaluation/gold-*.json
 *.zip
 smoke-results.csv
+evaluation/rules-results.json
+pytest-cache-files-*/

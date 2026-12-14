@@ -1,5 +1,8 @@
+import getpass
 import os
-from dataclasses import dataclass
+import sys
+import warnings
+from dataclasses import dataclass, field, replace
 from pathlib import Path
 
 from dotenv import load_dotenv
@@ -11,18 +14,13 @@ ROOT = Path(__file__).resolve().parent.parent
 class Settings:
     data_dir: Path = ROOT
     cache_dir: Path = ROOT / ".cache"
-    api_key: str = ""
+    api_key: str = field(default="", repr=False)
     model: str = "gpt-6.1-terra"
     reasoning_effort: str = "low"
     timeout: float = 45
     concurrency: int = 4
     max_batch: int = 100
     results_db: Path = ROOT / "evaluation/results.sqlite"
-    verification_mode: str = "single"
-
-    def __post_init__(self):
-        if self.verification_mode not in {"single", "two_pass"}:
-            raise ValueError("AP_VERIFICATION_MODE must be single or two_pass")
 
     @classmethod
     def from_env(cls):
@@ -30,12 +28,36 @@ class Settings:
         return cls(
             data_dir=Path(os.getenv("AP_DATA_DIR", str(ROOT))),
             cache_dir=Path(os.getenv("AP_CACHE_DIR", str(ROOT / ".cache"))),
-            api_key=os.getenv("OPENAI_API_KEY", ""),
+            api_key=os.getenv("OPENAI_API_KEY", "").strip(),
             model=os.getenv("OPENAI_MODEL", "gpt-6.1-terra"),
             reasoning_effort=os.getenv("OPENAI_REASONING_EFFORT", "low"),
             timeout=max(1, min(120, float(os.getenv("MODEL_TIMEOUT_SECONDS", "45")))),
             concurrency=max(1, min(16, int(os.getenv("MODEL_CONCURRENCY", "4")))),
             max_batch=max(1, min(100, int(os.getenv("MAX_BATCH_SIZE", "100")))),
             results_db=Path(os.getenv("AP_RESULTS_DB", str(ROOT / "evaluation/results.sqlite"))),
-            verification_mode=os.getenv("AP_VERIFICATION_MODE", "single"),
         )
+
+    @classmethod
+    def for_cli(cls, *, allow_skip=False):
+        """Only interactive commands that need credentials may prompt."""
+        settings = cls.from_env()
+        if settings.api_key or not sys.stdin or not sys.stdin.isatty():
+            return settings
+        print("Halden AP setup", file=sys.stderr, flush=True)
+        print("Paste your OpenAI API key and press Enter. Input is hidden and stays in memory for this run.", file=sys.stderr, flush=True)
+        if allow_skip:
+            print("Press Enter without a key to explore the API docs only.", file=sys.stderr, flush=True)
+        while True:
+            try:
+                with warnings.catch_warnings():
+                    # Never fall back to visible input if the terminal cannot disable echo.
+                    warnings.simplefilter("error", getpass.GetPassWarning)
+                    key = getpass.getpass("OpenAI API key: ").strip()
+            except (getpass.GetPassWarning, OSError, EOFError):
+                raise SystemExit("Hidden input is unavailable. Set OPENAI_API_KEY and restart.") from None
+            if not key:
+                return settings
+            if key.startswith("OPENAI_API_KEY=") or not key.isascii() or not key.isprintable() or " " in key:
+                print("Paste just the key value, with no variable name or spaces.", file=sys.stderr, flush=True)
+                continue
+            return replace(settings, api_key=key)

@@ -1,7 +1,6 @@
 """Thin HTTP adapter. The core is reusable directly from the evaluation runner."""
 from contextlib import asynccontextmanager
 import json
-from uuid import uuid4
 
 from fastapi import Body, FastAPI, HTTPException, Request, Query
 from fastapi.exceptions import RequestValidationError
@@ -9,8 +8,7 @@ from fastapi.responses import JSONResponse, RedirectResponse, StreamingResponse
 from pydantic import Field
 
 from .config import ROOT, Settings
-from .models import CodeRequest, CodeResponse, InvoiceLine, StrictModel
-from .service import CodingService
+from .models import CodeRequest, InvoiceLine, StrictModel
 from .gold import metadata, record_from_row
 from .results import ResultsStore
 from .review import ReviewService, ReviewResponse, validate_review_response
@@ -25,27 +23,27 @@ class AuditRequest(StrictModel):
     lines: list[AuditLine] = Field(min_length=1, max_length=100)
 
 
-def create_app(settings: Settings | None = None, interpreter=None, verifier=None):
+def create_app(settings: Settings | None = None, interpreter=None):
     settings = settings or Settings.from_env()
 
     @asynccontextmanager
     async def lifespan(app):
-        app.state.service = CodingService(settings, interpreter)
-        app.state.review_service = ReviewService(settings, interpreter, verifier=verifier)
+        app.state.review_service = ReviewService(settings, interpreter)
         app.state.result_store = None
         try:
             yield
         finally:
-            await app.state.service.close()
             await app.state.review_service.close()
 
     app = FastAPI(
-        title="Halden AP coding API", version="0.4.0", lifespan=lifespan,
-        description="Open **POST /v2/code**, choose **Try it out** and submit the example. "
+        title="Halden AP coding API", version="0.5.0", lifespan=lifespan,
+        description=("" if settings.api_key or interpreter else
+                     "**Docs only.** Restart `python run.py` and paste your key at the hidden prompt to code invoices.\n\n")
+                    + "Open **POST /v2/code**, choose **Try it out** and submit the example. "
                     "Live coding uses your configured OpenAI account. Check each result's status "
                     "and review reasons. Copy request_id to the CSV export route to download a run. "
                     "This service only recommends accounts.",
-        openapi_tags=[{"name": key} for key in ("Invoice coding", "Saved runs", "Historical comparison", "Service", "Legacy")],
+        openapi_tags=[{"name": key} for key in ("Invoice coding", "Saved runs", "Historical comparison", "Service")],
         swagger_ui_parameters={"defaultModelsExpandDepth": -1},
     )
 
@@ -65,17 +63,8 @@ def create_app(settings: Settings | None = None, interpreter=None, verifier=None
             "status": "ready" if settings.api_key or interpreter else "configuration_required",
             "model_configured": bool(settings.api_key or interpreter),
             "model": settings.model, "policy_version": "7",
-            "verification_mode": settings.verification_mode,
-            "policy_sha256": request.app.state.service.policy.sha256,
+            "policy_sha256": request.app.state.review_service.policy.sha256,
         }
-
-    @app.post("/v1/code", response_model=CodeResponse, deprecated=True, tags=["Legacy"])
-    async def code(payload: CodeRequest, request: Request):
-        if len(payload.lines) > settings.max_batch:
-            raise HTTPException(422, f"Batch limit is {settings.max_batch} lines")
-        if not settings.api_key and interpreter is None:
-            raise HTTPException(503, "Set OPENAI_API_KEY locally before coding invoices")
-        return CodeResponse(request_id=str(uuid4()), results=await request.app.state.service.code(payload.lines))
 
     def results_store(request):
         if request.app.state.result_store is None:
@@ -86,7 +75,7 @@ def create_app(settings: Settings | None = None, interpreter=None, verifier=None
         if len(lines) > settings.max_batch:
             raise HTTPException(422, f"Batch limit is {settings.max_batch} lines")
         store = results_store(request)
-        run_id = store.create_run(records, metadata(None, {"source": kind}, settings.model, settings.reasoning_effort, settings.verification_mode), kind=kind, status="running")
+        run_id = store.create_run(records, metadata(None, {"source": kind}, settings.model, settings.reasoning_effort), kind=kind, status="running")
         service = request.app.state.review_service
         try:
             response = ReviewResponse(ruleset_version=service.catalog.ruleset_version, request_id=run_id,

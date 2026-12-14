@@ -89,3 +89,28 @@ def test_missing_key_cannot_be_mistaken_for_a_classification(tmp_path):
                    for r in body.results)
         meta = client.get(f"/v2/runs/{body.request_id}").json()["metadata"]
         assert meta["label_authority"] == "unlabeled"
+
+
+def test_one_interpretation_per_line_and_no_obsolete_audit_columns(tmp_path, monkeypatch):
+    # A leftover setting from an older checkout must never cause extra inference.
+    monkeypatch.setenv("AP_VERIFICATION_MODE", "two_pass")
+    monkeypatch.setenv("AP_RESULTS_DB", str(tmp_path / "single.sqlite"))
+    monkeypatch.setenv("AP_CACHE_DIR", str(tmp_path))
+    settings = Settings.from_env()
+    stub = OfficeInterpreter()
+    with TestClient(create_app(settings, stub)) as client:
+        payload = json.loads((ROOT / "examples/request.json").read_text())
+        response = client.post("/v2/code", json=payload).json()
+        assert response["contract_version"] == "0.5"
+        assert len(response["results"]) == stub.calls == 2
+        for row in response["results"]:
+            assert row["status"] == "decided"
+            assert row["audit"]["initial_facts"]["model_confidence"] == 5
+            assert "initial_decision" not in row["audit"]
+            assert not any(key.startswith("verification") for key in row["audit"])
+        run_id = response["request_id"]
+        header = client.get(f"/v2/runs/{run_id}/export.csv").text.splitlines()[0].split(",")
+        assert "model_rationale" in header and "confidence_level" in header
+        assert "initial_account" not in header and "pipeline_mode" not in header
+        assert not any(key.startswith("verification") for key in header)
+        assert stub.calls == 2

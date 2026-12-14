@@ -1,4 +1,4 @@
-"""Compare two completed effort_trial runs without making any model calls."""
+"""Analyze archived October trial results offline."""
 import argparse
 from collections import Counter, defaultdict
 import csv
@@ -9,7 +9,10 @@ from statistics import median
 
 from ap_coder.catalog import ROOT
 from ap_coder.results import ResultsStore
-from evaluation.effort_trial import LUNA, SAMPLE, TERRA
+
+TERRA = "gpt-6.1-terra"
+LUNA = "gpt-6-luna"
+SAMPLE = "19c52976a56ad7d837105173c4dc82fb3d12420940543b8df0166a0abd0d4b85"
 
 
 # Standard synchronous text pricing, USD per million, checked 2026-12-12.
@@ -123,14 +126,14 @@ def summarize(rows, effort, run):
 def compare(store, low, medium):
     model = low["metadata"]["model"]
     for key in ("scope", "source_sha256", "policy_sha256", "ruleset_version", "rubric_version",
-                "verification_mode", "model", "implementation_sha256", "pipeline_version"):
+                "model", "implementation_sha256", "pipeline_version"):
         if low["metadata"][key] != medium["metadata"][key]:
             raise ValueError(f"Different {key}")
     by_effort, calls = {}, {}
     for effort, run in (("low", low), ("medium", medium)):
         meta = run["metadata"]
         if (meta["scope"]["sample_sha256"] != SAMPLE or meta["reasoning_effort"] != effort
-                or meta["verification_mode"] != "single" or run["status"] != "complete"):
+                or run["status"] != "complete"):
             raise ValueError("The requested pair requires completed low and medium runs of the pinned sample")
         by_effort[effort] = store.rows(run["run_id"], limit=10000)
         calls[effort] = defaultdict(list)

@@ -70,16 +70,14 @@ class OpenAIInterpreter:
     async def close(self):
         await self.client.aclose()
 
-    async def interpret(self, line: InvoiceLine, chunks: list[PolicyChunk], history: list[dict], *, extra_context=None) -> Interpretation:
+    async def interpret(self, line: InvoiceLine, chunks: list[PolicyChunk], history: list[dict]) -> Interpretation:
         if not self.settings.api_key:
-            raise ProviderError("missing_api_key", "Set OPENAI_API_KEY in the environment or local .env file")
+            raise ProviderError("missing_api_key", "Restart python run.py and enter your key, or set OPENAI_API_KEY")
         context = {
             "policy_excerpts": [{"ref": c.ref, "title": c.title, "text": c.text} for c in chunks],
             "invoice": line.model_dump(mode="json"),
             self.history_context_key: history,
         }
-        if extra_context:
-            context["verification_context"] = extra_context
         payload = {
             "model": self.settings.model,
             "store": False,

@@ -29,7 +29,7 @@ def check(client, live=False):
     if not live:
         print("No model calls. Run python run.py smoke --live to test two invoice lines.")
         return
-    require(health["model_configured"], "Set OPENAI_API_KEY and restart the server.")
+    require(health["model_configured"], "Restart python run.py and enter a key, or set OPENAI_API_KEY before startup.")
     payload = json.loads((ROOT / "examples/request.json").read_text(encoding="utf-8"))
     response = client.post("/v2/code", json=payload).raise_for_status().json()
     rows, run_id = response["results"], response["request_id"]
@@ -76,3 +76,7 @@ def main(argv=None):
     except (httpx.HTTPError, ValueError, KeyError, OSError) as error:
         parser.exit(1, f"Smoke check failed: {error}\n")
     return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

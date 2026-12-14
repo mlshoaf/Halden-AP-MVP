@@ -94,7 +94,7 @@ def read_gold(path: Path, catalog=None):
     return records
 
 
-def metadata(source: Path | None, scope, model=None, reasoning_effort=None, mode="single"):
+def metadata(source: Path | None, scope, model=None, reasoning_effort=None):
     catalog = load_catalog()
     code_files = sorted((ROOT / "ap_coder").glob("*.py"))
     digest = hashlib.sha256(b"".join(path.name.encode() + path.read_bytes() for path in code_files)).hexdigest()
@@ -105,7 +105,7 @@ def metadata(source: Path | None, scope, model=None, reasoning_effort=None, mode
         "scope": scope, "model": model, "reasoning_effort": reasoning_effort, "policy_sha256": catalog.policy_sha256,
         "ruleset_version": catalog.ruleset_version, "rubric_version": RUBRIC_VERSION, "implementation_sha256": digest,
         "review_labels_available": False,
-        "pipeline_version": PIPELINE_VERSION, "verification_mode": mode,
+        "pipeline_version": PIPELINE_VERSION,
     }
 
 
@@ -134,7 +134,7 @@ async def score_run(store, run_id, records, settings, history_before, interprete
 
 def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("action", nargs="?", choices=["prepare", "live", "compare", "query", "export"], default="prepare")
+    parser.add_argument("action", nargs="?", choices=["prepare", "live", "query", "export"], default="prepare")
     parser.add_argument("--source", type=Path, default=ROOT / "ap_history.csv")
     parser.add_argument("--db", type=Path, default=DEFAULT_DB)
     parser.add_argument("--month", help="YYYY-MM or all; live defaults to latest month, prepare to all")
@@ -146,7 +146,6 @@ def main(argv=None):
     parser.add_argument("--confidence", type=int, choices=range(1, 6))
     parser.add_argument("--status", choices=["pending", "input_invalid", "decided", "abstained", "error"])
     parser.add_argument("--reasoning-effort", help="Optional provider reasoning override for this run; does not edit .env")
-    parser.add_argument("--mode", choices=["single", "two_pass"], help="Live mode override; compare runs both using shared initial assessments")
     args = parser.parse_args(argv)
     if args.limit is not None and not 1 <= args.limit <= 10000:
         parser.error("--limit must be 1..10000")
@@ -174,7 +173,7 @@ def main(argv=None):
             except ValueError:
                 pass
         months = sorted({day.isoformat()[:7] for day in valid_dates})
-        live = args.action in {"live", "compare"}
+        live = args.action == "live"
         if live and not months:
             parser.error("No valid dates for a held-out-month evaluation")
         month = args.month or (months[-1] if live else "all")
@@ -187,11 +186,9 @@ def main(argv=None):
         if live:
             random.Random(args.seed).shuffle(records)
             records = records[:args.limit or 5]
-            settings = Settings.from_env()
+            settings = Settings.for_cli()
             if args.reasoning_effort:
                 settings = replace(settings, reasoning_effort=args.reasoning_effort)
-            if args.mode:
-                settings = replace(settings, verification_mode=args.mode)
             if not settings.api_key:
                 parser.error("Configure OPENAI_API_KEY locally for live evaluation")
         else:
@@ -199,18 +196,8 @@ def main(argv=None):
             settings = None
         scope = {"month": month, "selection": "seeded uniform shuffle" if settings else "source order",
                  "seed": args.seed, "reference_history_before": cutoff.isoformat() if cutoff else None}
-        if args.action == "compare":
-            from .comparison import compare_run
-            report = asyncio.run(compare_run(store, records, settings, cutoff, args.source, scope))
-            if args.output:
-                args.output.parent.mkdir(parents=True, exist_ok=True)
-                args.output.write_text(json.dumps(report, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
-                for key, suffix in [("single_pass", "single"), ("two_pass", "two-pass")]:
-                    store.export(report[key]["run_id"], args.output.with_name(args.output.stem + "-" + suffix + ".csv"))
-            print(json.dumps({key: value for key, value in report.items() if key != "rows"}, indent=2))
-            return 0 if report["two_pass"]["status"] == "complete" else 1
         info = metadata(args.source, scope, settings.model if settings else None,
-                        settings.reasoning_effort if settings else None, settings.verification_mode if settings else "single")
+                        settings.reasoning_effort if settings else None)
         run_id = store.create_run(records, info, status="running" if settings else "prepared")
         if settings:
             report = asyncio.run(score_run(store, run_id, records, settings, cutoff))

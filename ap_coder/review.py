@@ -8,15 +8,18 @@ from typing import Annotated, Literal
 from pydantic import Field, ValidationError, model_validator
 
 from .confidence import assess_facts
-from .models import Facts, StrictModel
+from .models import InvoiceLine, StrictModel
 from .materiality import MATERIALITY_VERSION, MaterialityFinding, ReviewFacts, assess_materiality
 from .phase1_contract import (
     Account, Candidate, DecisionEvidence, InformationGap, PolicyRef, ProposedDecision,
     ProposedError, ProposedResponse, ReviewReason, Text, TokenUsage, validate_exchange,
 )
 from .provider import OpenAIInterpreter, ProviderError, SYSTEM
-from .service import CodingService
+from .catalog import load_catalog
+from .config import Settings
+from .retrieval import HistoryStore, PolicyStore
 
+SUPPORTED_POLICY_SHA256 = "08370f131234fb1ca99b35b6257e35373067aba5f1a5fbbeb1bc9af199a66771"
 RUBRIC_VERSION = "five-level-1"
 PIPELINE_VERSION = "selective-1"
 LABELS = {5: "directly_supported", 4: "supported_interpretation", 3: "conditional", 2: "competing_treatments", 1: "insufficient_evidence"}
@@ -30,7 +33,7 @@ class DiagnosticFacts(ReviewFacts):
 
 class ReviewInterpreter(OpenAIInterpreter):
     facts_type = DiagnosticFacts
-    common_instructions = SYSTEM + """
+    instructions = SYSTEM + """
 Historical postings are fallible examples. Use the current invoice and applicable
 policy to determine the purchase facts. Never copy a historical treatment by default.
 Report support_kind=direct only when the material purchase facts are explicitly stated
@@ -56,8 +59,7 @@ purchase-purpose, mixed-charge and asset-evidence uncertainties visible.
 Use only the retrieved sections for citations. If the evidence cannot distinguish
 two purchases, return a typed uncertainty. Do not force a fit to a retrieved example.
 Copy each evidence quote verbatim from description only, without extra punctuation.
-"""
-    instructions = common_instructions + """
+
 For the reviewer, give a concise model_rationale in one or two sentences.
 Connect the decisive invoice evidence to the applicable policy section and
 explain any material uncertainty. Explain the purchased item, leaving dollar and
@@ -69,36 +71,6 @@ little evidence to identify the purchase. Rate unknown nature 1 or 2.
 This self-assessment is separate from the application's account confidence.
 An item can be clearly identified while its accounting treatment is unresolved.
 """
-
-
-class VerificationFacts(ReviewFacts):
-    verdict: Literal["confirm", "revise", "unresolved"]
-    findings: list[Text] = Field(min_length=1, max_length=6)
-
-
-class VerificationInterpreter(ReviewInterpreter):
-    facts_type = VerificationFacts
-    instructions = ReviewInterpreter.common_instructions + """
-You are the verification pass. Examine the original invoice, applicable policy,
-the initial structured facts and proposal, and deterministic materiality checks.
-Challenge unsupported facts, omitted exceptions, wrong accounts and unnecessary
-abstentions. Confirm correct answers; there is no quota for revisions. Do not
-assume that the initial proposal or its confidence is correct. A missing fact
-blocks classification only if it can change the account at this amount/date.
-Reassess all mandatory review controls. Return the complete checked facts and
-brief, checkable findings citing the applicable policy; not private reasoning.
-Use confirm when the account/abstention and controls remain supported, revise
-when a supported correction is needed, unresolved when a material gap remains.
-Never invent useful life, payment terms, intended use or original credit coding.
-Agreement does not raise confidence. Do not choose an account to match history.
-"""
-
-    async def verify(self, line, chunks, initial):
-        return await self.interpret(line, chunks, [], extra_context={
-            "initial_facts": initial.audit.initial_facts.model_dump(
-                mode="json", exclude={"model_rationale", "model_confidence"}),
-            "initial_proposal": initial.model_dump(mode="json", exclude={"audit"}),
-        })
 
 
 class FiveConfidence(StrictModel):
@@ -113,7 +85,21 @@ class FiveConfidence(StrictModel):
         return self
 
 
-class DecisionSnapshot(StrictModel):
+class PipelineAudit(StrictModel):
+    pipeline_version: Literal["verified-materiality-1", "policy-coverage-2", "diagnostics-1", "selective-1"] = PIPELINE_VERSION
+    materiality_version: Literal["materiality-1", "materiality-2"] = MATERIALITY_VERSION
+    input_sha256: str = Field(pattern=r"^[a-f0-9]{64}$")
+    initial_facts: DiagnosticFacts | ReviewFacts | None = None
+    initial_request_sha256: str | None = Field(default=None, pattern=r"^[a-f0-9]{64}$")
+    initial_reasoning_tokens: int | None = Field(default=None, ge=0)
+    initial_cache_write_tokens: int | None = Field(default=None, ge=0)
+    initial_cache_write_12h_tokens: int | None = Field(default=None, ge=0)
+    initial_service_tier: str | None = None
+    initial_policy_refs: list[PolicyRef] = Field(default_factory=list)
+    initial_elapsed_ms: float = Field(default=0, ge=0)
+
+
+class ReviewDecision(StrictModel):
     input_index: int = Field(ge=0, strict=True)
     invoice_id: Text
     status: Literal["decided", "abstained"]
@@ -129,6 +115,7 @@ class DecisionSnapshot(StrictModel):
     missing_information: list[InformationGap]
     evidence: DecisionEvidence
     materiality_checks: list[MaterialityFinding] = Field(default_factory=list)
+    audit: PipelineAudit | None = None
 
     def categorical(self):
         data = self.model_dump(exclude={"materiality_checks", "audit"})
@@ -146,40 +133,12 @@ class DecisionSnapshot(StrictModel):
         return self
 
 
-class PipelineAudit(StrictModel):
-    pipeline_version: Literal["verified-materiality-1", "policy-coverage-2", "diagnostics-1", "selective-1"] = PIPELINE_VERSION
-    materiality_version: Literal["materiality-1", "materiality-2"] = MATERIALITY_VERSION
-    mode: Literal["single", "two_pass"]
-    input_sha256: str = Field(pattern=r"^[a-f0-9]{64}$")
-    initial_facts: DiagnosticFacts | ReviewFacts | None = None
-    initial_request_sha256: str | None = Field(default=None, pattern=r"^[a-f0-9]{64}$")
-    initial_reasoning_tokens: int | None = Field(default=None, ge=0)
-    initial_cache_write_tokens: int | None = Field(default=None, ge=0)
-    initial_cache_write_12h_tokens: int | None = Field(default=None, ge=0)
-    initial_service_tier: str | None = None
-    initial_decision: DecisionSnapshot | None = None
-    verification_facts: VerificationFacts | None = None
-    verification_status: Literal["not_requested", "confirmed", "revised", "unresolved", "failed"] = "not_requested"
-    initial_policy_refs: list[PolicyRef] = Field(default_factory=list)
-    verification_policy_refs: list[PolicyRef] = Field(default_factory=list)
-    initial_usage: TokenUsage = Field(default_factory=TokenUsage)
-    verification_usage: TokenUsage = Field(default_factory=TokenUsage)
-    initial_elapsed_ms: float = Field(default=0, ge=0)
-    verification_elapsed_ms: float = Field(default=0, ge=0)
-    verification_model: Text | None = None
-    error: ProposedError | None = None
-
-
-class ReviewDecision(DecisionSnapshot):
-    audit: PipelineAudit | None = None
-
-
 class ReviewError(ProposedError):
     audit: PipelineAudit | None = None
 
 
 class ReviewResponse(StrictModel):
-    contract_version: Literal["0.4"] = "0.4"
+    contract_version: Literal["0.5"] = "0.5"
     rubric_version: Literal["five-level-1"] = RUBRIC_VERSION
     ruleset_version: str
     request_id: Text
@@ -207,16 +166,33 @@ def five_level(result: ProposedDecision, support_kind="interpreted") -> ReviewDe
     return ReviewDecision.model_validate(payload)
 
 
-class ReviewService(CodingService):
-    def __init__(self, settings, interpreter=None, history_before: date | None = None, verifier=None):
-        super().__init__(settings, interpreter or ReviewInterpreter(settings))
+class ReviewService:
+    def __init__(self, settings: Settings, interpreter=None, history_before: date | None = None):
+        self.settings = settings
+        self.policy = PolicyStore(settings.data_dir / "policy.md")
+        if self.policy.sha256 != SUPPORTED_POLICY_SHA256:
+            self.policy.close()
+            raise ValueError("Policy changed: review rules.py and regression cases before updating SUPPORTED_POLICY_SHA256")
+        try:
+            self.catalog = load_catalog(policy_path=settings.data_dir / "policy.md")
+            if self.catalog.review_status != "approved":
+                raise ValueError("The service requires an approved rule catalog")
+        except ValueError:
+            self.policy.close()
+            raise
+        self.history = HistoryStore(settings.data_dir / "ap_history.csv", settings.cache_dir)
         self.history_before = history_before
-        self.verifier = verifier
+        self.interpreter = interpreter or ReviewInterpreter(settings)
+        self.semaphore = asyncio.Semaphore(settings.concurrency)
 
     async def close(self):
-        await super().close()
-        if self.verifier is not None and self.verifier is not self.interpreter and hasattr(self.verifier, "close"):
-            await self.verifier.close()
+        self.policy.close()
+        if hasattr(self.interpreter, "close"):
+            await self.interpreter.close()
+
+    async def code(self, lines: list[InvoiceLine]):
+        # gather preserves input ordering, including repeated invoice IDs.
+        return await asyncio.gather(*(self.code_line(line, i) for i, line in enumerate(lines)))
 
     def _decision(self, line, index, interpretation, chunks, examples):
         facts = interpretation.facts
@@ -263,17 +239,10 @@ class ReviewService(CodingService):
         error = ProposedError(input_index=index, invoice_id=line.invoice_id, status="error",
                               requires_review=True, review_reasons=["processing_error"],
                               error_code=code, message=message, retryable=retryable)
-        audit.error = error
         return ReviewError(**error.model_dump(), audit=audit)
 
     async def code_line(self, line, index=0):
-        initial = await self.initial_line(line, index)
-        if self.settings.verification_mode == "two_pass" and isinstance(initial, ReviewDecision):
-            return await self.verify_line(line, initial)
-        return initial
-
-    async def initial_line(self, line, index=0):
-        audit = PipelineAudit(mode="single", input_sha256=hashlib.sha256(line.model_dump_json().encode()).hexdigest())
+        audit = PipelineAudit(input_sha256=hashlib.sha256(line.model_dump_json().encode()).hexdigest())
         async with self.semaphore:
             started = time.perf_counter()
             try:
@@ -288,60 +257,12 @@ class ReviewService(CodingService):
                     audit.initial_cache_write_tokens = interpretation.cache_write_tokens
                     audit.initial_cache_write_12h_tokens = interpretation.cache_write_12h_tokens
                     audit.initial_service_tier = interpretation.service_tier
-                    audit.initial_usage = TokenUsage(**interpretation.usage.model_dump())
                     result = self._decision(line, index, interpretation, chunks, [r["invoice_id"] for r in examples])
-                    audit.initial_decision = DecisionSnapshot.model_validate(result.model_dump(exclude={"audit"}))
                     return ReviewDecision(**result.model_dump(exclude={"audit"}), audit=audit)
             except (ProviderError, TimeoutError, ValidationError) as exc:
                 return self._error(line, index, exc, audit)
             finally:
                 audit.initial_elapsed_ms = round((time.perf_counter() - started) * 1000, 3)
-
-    async def verify_line(self, line, initial: ReviewDecision):
-        """Reuses the exact initial proposal for a paired comparison; never reads gold labels."""
-        if not initial.audit or not initial.audit.initial_facts or initial.audit.mode != "single":
-            raise ValueError("Verification requires one recorded initial assessment")
-        if initial.invoice_id != line.invoice_id:
-            raise ValueError("Verification invoice differs from the initial assessment")
-        if initial.audit.input_sha256 != hashlib.sha256(line.model_dump_json().encode()).hexdigest():
-            raise ValueError("Verification input differs from the initial assessment")
-        audit = initial.audit.model_copy(deep=True)
-        audit.mode = "two_pass"
-        async with self.semaphore:
-            started = time.perf_counter()
-            try:
-                async with asyncio.timeout(self.settings.timeout * 2 + 2):
-                    if self.verifier is None:
-                        self.verifier = VerificationInterpreter(self.settings)
-                    refs = list(dict.fromkeys([*initial.policy_refs, *audit.initial_policy_refs]))
-                    chunks = self.policy.retrieve(line, extra_refs=refs)
-                    audit.verification_policy_refs = [c.ref for c in chunks]
-                    interpretation = await self.verifier.verify(line, chunks, initial)
-                    checked = VerificationFacts.model_validate(interpretation.facts.model_dump())
-                    audit.verification_facts = checked
-                    audit.verification_usage = TokenUsage(**interpretation.usage.model_dump())
-                    audit.verification_model = interpretation.model
-                    # A detected instruction remains reviewable even if a later model misses it.
-                    checked = checked.model_copy(update={"vendor_instruction": checked.vendor_instruction or audit.initial_facts.vendor_instruction})
-                    interpretation.facts = checked
-                    result = self._decision(line, initial.input_index, interpretation, chunks, initial.evidence.history_invoice_ids)
-                    signature = lambda r: (r.status, r.account, sorted(c.account for c in r.candidate_accounts), sorted(r.review_reasons))
-                    if checked.verdict == "confirm" and signature(result) != signature(initial):
-                        raise ProviderError("invalid_model_output", "Verifier confirmation conflicts with its checked treatment")
-                    if checked.verdict == "unresolved" and result.status != "abstained":
-                        raise ProviderError("invalid_model_output", "Verifier unresolved verdict lacks a material unresolved treatment")
-                    # Agreement or a new support assertion alone never increases the category.
-                    if result.status == initial.status == "decided" and result.account == initial.account and result.confidence.level > initial.confidence.level:
-                        result = result.model_copy(update={"confidence": initial.confidence})
-                    result.evidence.usage = TokenUsage(**{key: audit.initial_usage.model_dump()[key] + audit.verification_usage.model_dump()[key]
-                                                         for key in TokenUsage.model_fields})
-                    audit.verification_status = {"confirm": "confirmed", "revise": "revised", "unresolved": "unresolved"}[checked.verdict]
-                    return ReviewDecision.model_validate({**result.model_dump(), "audit": audit})
-            except (ProviderError, TimeoutError, ValidationError) as exc:
-                audit.verification_status = "failed"
-                return self._error(line, initial.input_index, exc, audit)
-            finally:
-                audit.verification_elapsed_ms = round((time.perf_counter() - started) * 1000, 3)
 
 
 def validate_review_response(request, response: ReviewResponse, catalog):

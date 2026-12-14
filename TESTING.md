@@ -18,22 +18,22 @@ Test-Path .\ap_history.csv
 
 **Expect** Python 3.12.x on the tested setup and three `True` values. If Windows opens the Store, try `py -3.12 --version` and replace `python` with `py -3.12` throughout. If necessary, install Python 3.12 with pip and venv and reopen the terminal.
 
-3. If you already set `OPENAI_API_KEY` in the environment, skip this step. Otherwise, to enable live tests, run the following on a fresh copy. You can defer this step until phase 4 and restart the server then.
-
-```powershell
-if (-not (Test-Path .env)) { Copy-Item -LiteralPath .env.example -Destination .env }
-notepad .env
-```
-
-Paste your own key immediately after `OPENAI_API_KEY=`, save and close. Keep the default model, low reasoning and single pass. Do not share the local file or include it in a new ZIP. The reviewer will supply their own key.
-
-4. In this first terminal, start the API.
+3. Start the server from this terminal.
 
 ```powershell
 python run.py
 ```
 
-**Expect** automatic creation of `.venv`, dependency installation on first use, then `Application startup complete` and a running server at `http://127.0.0.1:8000`. The prompt stays busy. No provider call occurs on startup. Keep this terminal open. Subsequent launches reuse the environment.
+**Expect** automatic creation of `.venv` and package installation on first use. After installation, the server checks for a key.
+
+| Condition | Expected behavior |
+| --- | --- |
+| Interactive terminal without a key | A hidden `OpenAI API key` prompt. Paste the key value and press Enter. No characters appear. The process holds the key in memory for this session. |
+| Press Enter with a blank key | The server starts in docs-only mode. Use this to check the installation without model access. |
+| `OPENAI_API_KEY` already set or supplied by an existing `.env` | No prompt. The environment wins if both supply a value. |
+| Unattended server with no key | No prompt. The server reports that it needs configuration. |
+
+Wait for `Application startup complete`. Open [the docs](http://127.0.0.1:8000/docs). Keep this terminal open. Startup does not contact the model. Stop with Ctrl+C when finished. Restarting reuses installed packages. A key entered at the prompt must be entered again after restart.
 
 ## Phase 2. Check startup without spending credits
 
@@ -54,8 +54,9 @@ These commands work with the server stopped as well. Run each separately. After 
 | Command | Expected result |
 | --- | --- |
 | `python run.py spec --check` | Schemas are consistent and 9 illustrative request/response pairs validate. These are contract examples. |
-| `python run.py test tests/test_release.py -q` | 53 passed, covering selective retrieval, the example API, export and missing-key behavior. |
-| `python run.py test -q` | 586 passed, including those 53. |
+| `python run.py test tests/test_startup.py -q` | 16 passed for setup, credential handling, command dispatch and retired options. |
+| `python run.py test tests/test_release.py -q` | 54 passed for retrieval, one assessment per line, example decisions, CSV export and missing-key behavior. |
+| `python run.py test -q` | 584 passed, including both sets above. |
 | `python run.py evaluate --mode rules` | 50 cases, 50 fully passed, 5 expected abstentions, zero errors. Look in `evaluation/rules-results.json`. |
 | `python run.py benchmark prepare --output evaluation/gold-prepare.json` | 10,000 selected, 9,990 pending, 10 input-invalid, zero attempted. This validates the history without classifying it. |
 
@@ -63,7 +64,7 @@ On the tested Windows setup each pytest command also reported one Starlette warn
 
 ## Phase 4. Verify two real invoice lines and export
 
-**Billable.** Use a key with model access and available API credits. If you added a key after startup, press Ctrl+C in the first terminal and run `python run.py` there again. In the second terminal run the following once.
+**Billable.** Use a key with model access and available API credits. If you skipped the prompt, press Ctrl+C in the first terminal, run `python run.py` again and enter the key there. In the second terminal run the following once.
 
 ```powershell
 python run.py smoke --live
@@ -94,13 +95,13 @@ $rows | Select-Object invoice_id, predicted_account, requires_review, confidence
 
 **Expect** `complete`, then `2` and two records with a model rationale and both confidence fields. The two scores may differ. Import any untrusted CSV text as text when using a spreadsheet. The smoke test itself reads the CSV in memory.
 
-Stop the server with Ctrl+C in the first terminal. Start it again from the same folder with `python run.py`. After startup, recheck `(Invoke-RestMethod -Uri $baseUrl).status` in the same second terminal. **Expect** `complete` with no new inference. Reusing a run ID retrieves saved data. Submitting the same invoice again creates a new billable request.
+Stop the server with Ctrl+C in the first terminal. Start it again from the same folder with `python run.py`. You can skip the key this time. After startup, recheck `(Invoke-RestMethod -Uri $baseUrl).status` in the same second terminal. **Expect** `complete` with no new inference. Reusing a run ID retrieves saved data. Submitting the same invoice again creates a new billable request.
 
 For an optional interactive test, use **POST /v2/code** in [the docs](http://127.0.0.1:8000/docs), **Try it out**, the one-line example, then **Execute**. This is another paid submission. **Expect** HTTP 200, a new `request_id`, one result for DEMO-OFFICE, account 6800, review false and a reference to 2.12. Inspect `status` even when HTTP succeeds.
 
 ## Phase 6. Optional live policy evaluation
 
-**Billable.** The next command runs ten additional cases against the provider directly. It reads your environment or local `.env` in this terminal, independently of the server.
+**Billable.** The next command runs ten additional cases against the provider directly. It runs separately from the server and prompts for its own session key if neither the environment nor a local `.env` provides one.
 
 ```powershell
 python run.py evaluate --mode live --split boundary_review
@@ -116,7 +117,8 @@ python run.py evaluate --mode live --split boundary_review
 | SQLite reports a missing FTS5 module | Use a Python distribution with SQLite full-text search enabled. |
 | Connection refused | Check the startup terminal for errors. If port 8000 is occupied, put `PORT=8001` in `.env`, restart, and use 8001 in browser and PowerShell URLs. The smoke command reads the setting. |
 | Browser docs appear blank | Swagger UI loads JavaScript and CSS from a CDN. Try the smoke commands or the direct request in the [README](README.md). |
-| `configuration_required` or `missing_api_key` | Verify the file is named `.env` beside `run.py`, not `.env.txt`. Check for an overriding environment setting and restart. |
+| `configuration_required` or `missing_api_key` | Restart with `python run.py` in a terminal and paste the key at the prompt. For unattended runs, set `OPENAI_API_KEY` before launching. |
+| No characters appear when pasting | This is expected. Press Enter to finish hidden entry. If the terminal cannot hide input, use an environment variable instead. |
 | Authentication, billing, rate-limit or provider request error | Check key permissions, model access, available credits and network access. Record the error code before retrying. |
 | HTTP 422 on your own request | Inspect `detail` for the failing field. Check dates, amount arithmetic and the absence of posted labels on the coding route. |
 | A test fails | Keep the phase, command, Python version, run ID if available, and the first error message. Omit credentials, local configuration and private invoice data. |

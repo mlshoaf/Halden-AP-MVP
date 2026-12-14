@@ -4,7 +4,7 @@ import json
 
 from .catalog import ROOT, load_catalog, render_rules
 from .models import CodeRequest
-from .review import DiagnosticFacts, ReviewResponse, VerificationFacts
+from .review import DiagnosticFacts, ReviewResponse
 from .phase1_contract import ProposedResponse, validate_exchange
 
 
@@ -14,7 +14,6 @@ def artifacts():
         ROOT / "RULES.md": render_rules(catalog),
         ROOT / "specs/review-response.schema.json": json.dumps(ReviewResponse.model_json_schema(), indent=2) + "\n",
         ROOT / "specs/model-facts.schema.json": json.dumps(DiagnosticFacts.model_json_schema(), indent=2) + "\n",
-        ROOT / "specs/verification-facts.schema.json": json.dumps(VerificationFacts.model_json_schema(), indent=2) + "\n",
         ROOT / "specs/request.schema.json": json.dumps(CodeRequest.model_json_schema(), indent=2) + "\n",
         ROOT / "specs/response.schema.json": json.dumps(ProposedResponse.model_json_schema(), indent=2) + "\n",
     }
