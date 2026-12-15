@@ -1,0 +1,52 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>System Health · Halden</title>
+  <link rel="stylesheet" href="/assets/style.css">
+  <link rel="stylesheet" href="/assets/service.css">
+  <script defer src="/assets/service.js"></script>
+</head>
+<body>
+<svg class="symbols" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+  <symbol id="next" viewBox="0 0 24 24"><path d="M4 12h16m-7-7 7 7-7 7"/></symbol>
+  <symbol id="external" viewBox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"/></symbol>
+</svg>
+<header>
+  <nav aria-label="Main">
+    <a class="brand" href="/" aria-label="Halden home">
+      <svg viewBox="0 0 36 36" width="36" height="36" aria-hidden="true">
+        <rect width="36" height="36" rx="10" fill="#086558"/>
+        <path d="M8 8h6v9L8 20zm0 15 20-10v6L8 29zm14-15h6v2l-6 3zm0 17 6-3v6h-6z" fill="#fff"/>
+      </svg>Halden
+    </a>
+    <span class="dept">Accounts payable</span>
+    <span id="health" role="status">Connecting</span>
+    <a class="docs" href="/openapi.json" target="_blank" rel="noopener">OpenAPI <svg><use href="#external"/></svg></a>
+  </nav>
+</header>
+<main class="status-page">
+  <a class="back" href="/"><svg><use href="#next"/></svg>Home</a>
+  <div class="row">
+    <h1>System Health</h1>
+    <button id="refresh">Check again</button>
+  </div>
+  <p class="subtitle" id="checked" role="status">Checking the local service…</p>
+  <article>
+    <dl id="checks">
+      <div><dt>Local API</dt><dd id="api-state">Checking…</dd></div>
+      <div><dt>Coding mode</dt><dd id="mode">—</dd></div>
+      <div><dt>OpenAI key</dt><dd id="key">—</dd></div>
+      <div><dt>Model</dt><dd id="model">—</dd></div>
+      <div><dt>Reasoning</dt><dd id="effort">—</dd></div>
+      <div><dt>Policy</dt><dd id="policy">—</dd></div>
+      <div><dt>Historical examples</dt><dd id="cutoff">—</dd></div>
+    </dl>
+    <p id="guidance"></p>
+    <a href="/health" target="_blank" rel="noopener">View health JSON <svg><use href="#external"/></svg></a>
+  </article>
+  <p class="scope">This check makes no provider calls. Use <code>python run.py smoke --live</code> to verify two live decisions. OpenAI charges apply.</p>
+</main>
+</body>
+</html>

@@ -19,14 +19,14 @@
 </svg>
 <header>
   <nav aria-label="Main">
-    <a class="brand" href="/upload" aria-label="Halden invoice coding">
+    <a class="brand" href="/" aria-label="Halden home">
       <svg viewBox="0 0 36 36" width="36" height="36" aria-hidden="true">
         <rect width="36" height="36" rx="10" fill="#086558"/>
         <path d="M8 8h6v9L8 20zm0 15 20-10v6L8 29zm14-15h6v2l-6 3zm0 17 6-3v6h-6z" fill="#fff"/>
       </svg>Halden
     </a>
     <span class="dept">Accounts payable</span>
-    <span id="health" role="status">Connecting</span>
+    <a href="/status" id="health" aria-live="polite">Connecting</a>
     <a class="docs" href="/docs" target="_blank" rel="noopener">API docs <svg><use href="#arrow"/></svg></a>
   </nav>
 </header>
@@ -135,6 +135,7 @@
     </aside>
   </div>
   <footer>
+    <a href="/">Home</a>
     <h2><svg><use href="#code"/></svg>API shortcuts</h2>
     <a href="/docs#/Invoice%20coding/code_v2_v2_code_post" target="_blank" rel="noopener"><b>POST</b> /v2/code</a>
     <a href="/docs#/Bulk%20coding/create_v2_jobs_post" target="_blank" rel="noopener"><b>POST</b> /v2/jobs</a>

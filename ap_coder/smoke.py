@@ -21,11 +21,14 @@ def check(client, live=False):
     print(f"Service: {health['status']} | {health['model']} | policy {health['policy_version']}")
     paths = client.get("/openapi.json").raise_for_status().json()["paths"]
     require("post" in paths["/v2/code"], "The running server does not expose POST /v2/code.")
-    require(client.get("/docs").status_code == 200, "Interactive documentation unavailable.")
+    home = client.get("/").raise_for_status().text
+    for path in ("/docs", "/upload", "/status"):
+        require(f'href="{path}"' in home and client.get(path).status_code == 200,
+                f"Home navigation unavailable for {path}.")
     invalid = client.post("/v2/code", json={"lines": []})
     require(invalid.status_code == 422 and invalid.json()["error_code"] == "invalid_request",
             "An empty batch must return HTTP 422.")
-    print("PASS  Server, API schema, documentation and invalid-input handling")
+    print("PASS  Server, API schema, home navigation and invalid-input handling")
     if not live:
         print("No model calls. Run python run.py smoke --live to test two invoice lines.")
         return

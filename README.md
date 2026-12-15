@@ -12,13 +12,21 @@ python run.py
 
 The first start creates `.venv` and installs pinned dependencies over the internet. At the hidden prompt, enter your own OpenAI API key for this session or press **Enter** to explore the API and preview files for free. Restart with a key to enable coding. For unattended use, set `OPENAI_API_KEY` in the environment or a private local `.env`. See [optional settings](.env.example).
 
-Open the [invoice coding workspace](http://127.0.0.1:8000/) and drop a CSV into the upload area. Select [API docs](http://127.0.0.1:8000/docs) to send JSON requests. The direct link to [CSV upload](http://127.0.0.1:8000/upload) also works. [Health](http://127.0.0.1:8000/health) checks local configuration. Stop the server with Ctrl+C.
+Open [Halden](http://127.0.0.1:8000/) and choose a task. Stop the server with Ctrl+C.
+
+- [API Direct](http://127.0.0.1:8000/docs) shows request and response schemas, examples and interactive testing.
+- [CSV Upload](http://127.0.0.1:8000/upload) lets you drop a file, preview it, start coding and download results.
+- [System Health](http://127.0.0.1:8000/status) shows the local configuration and links to [health JSON](http://127.0.0.1:8000/health). A configured key does not guarantee provider access or credit.
 
 **Data and charges.** Live coding sends invoice data, selected policy text and historical examples to OpenAI. Use authorized data and your own credits. One local server process stores jobs and results in `evaluation/results.sqlite`. Anyone with access to this unauthenticated server can read them. Keep the server on localhost and protect the database, cache, exports and keys.
 
 ## Code a line or a short batch
 
-Try **POST /v2/code** in the API docs, or run this in a second terminal. Use `curl.exe` in Windows PowerShell.
+In a second terminal, run `python run.py smoke` for a free check of the server, navigation, API schema and rejection of an empty batch (HTTP 422).
+
+To try live coding with a key, open **API Direct**, expand **POST /v2/code**, select **Try it out**, choose an example and click **Execute**. Check the response body under **Server response**. For an automated two-line check, run `python run.py smoke --live`. Both options can incur provider charges.
+
+To send the same two lines from a terminal, use this command (`curl.exe` in Windows PowerShell).
 
 ```sh
 curl -sS http://127.0.0.1:8000/v2/code -H "Content-Type: application/json" --data-binary "@examples/request.json"
@@ -65,7 +73,7 @@ Start a separate session with the same cutoff for historical examples used in th
 python run.py --history-before 2026-10-01
 ```
 
-Drop [october-2026-100.csv](examples/october-2026-100.csv) into the [workspace](http://127.0.0.1:8000/). Expect **100 valid, 0 invalid**. The file keeps the original order and historical `account` and `policy_ref` for comparison. Upload ignores those two columns when coding. Compare the output to the input by `invoice_id`.
+Drop [october-2026-100.csv](examples/october-2026-100.csv) into the [CSV upload area](http://127.0.0.1:8000/upload). Expect **100 valid, 0 invalid**. The file keeps the original order and historical `account` and `policy_ref` for comparison. Upload ignores those two columns when coding. Compare the output to the input by `invoice_id`.
 
 Preview is free. **Run coding** uses your key and incurs charges. The recorded Terra low comparison had 73 decisions without review, 6 decisions needing review and 21 abstentions. Live results can vary. Restart with `python run.py` to restore normal date-based retrieval. The cutoff restricts example retrieval only. Vendor checks still look for invoices dated before each line.
 

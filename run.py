@@ -56,7 +56,7 @@ def serve(history_before=None):
         print(f"Historical examples restricted to dates before {history_before}.", flush=True)
     slots = settings.bulk_slots
     print(f"Bulk jobs: up to {settings.model_batch_size} lines per model call, {slots} concurrent calls.", flush=True)
-    print(f"Open http://127.0.0.1:{port}/ to upload a CSV or try the sample.", flush=True)
+    print(f"Open http://127.0.0.1:{port}/ for API Direct, CSV Upload and System Health.", flush=True)
     print(f"API docs: http://127.0.0.1:{port}/docs    Press Ctrl+C to stop.\n", flush=True)
     uvicorn.run(create_app(settings, history_before=history_before), host=host, port=port)
     return 0

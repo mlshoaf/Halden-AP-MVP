@@ -59,11 +59,32 @@ class OfficeInterpreter:
         return Interpretation(facts, TokenUsage(), "offline-test")
 
 
+def test_home_navigation_docs_and_keyless_health(tmp_path):
+    settings = Settings(cache_dir=tmp_path, results_db=tmp_path / "workspace.sqlite")
+    with TestClient(create_app(settings)) as client:
+        home = client.get("/", follow_redirects=False)
+        assert home.status_code == 200
+        for path, title in (("/docs", "API Direct"), ("/upload", "CSV Upload"), ("/status", "System Health")):
+            assert f'href="{path}"' in home.text and title in home.text
+            assert client.get(path).headers["content-type"].startswith("text/html")
+        for asset in ("service.css", "service.js"):
+            assert client.get("/assets/" + asset).status_code == 200
+        assert '"defaultModelsExpandDepth": 1' in client.get("/docs").text
+        schema = client.get("/openapi.json").json()
+        assert {"CodeRequest", "ReviewResponse"} <= set(schema["components"]["schemas"])
+        assert not {"/", "/status", "/upload"} & set(schema["paths"])
+        assert 'href="/health"' in client.get("/status").text
+        health = client.get("/health").json()
+        assert health["status"] == "configuration_required" and health["model_configured"] is False
+        assert health["reasoning_effort"] == settings.reasoning_effort
+        assert health["policy_version"] == "7" and "api_key" not in health
+
+
 def test_quick_start_and_export_against_local_substitute(tmp_path):
     settings = Settings(cache_dir=tmp_path, results_db=tmp_path / "smoke.sqlite")
     stub = OfficeInterpreter()
     with TestClient(create_app(settings, stub)) as client:
-        assert client.get("/").url.path == "/upload"
+        assert client.get("/health").json()["status"] == "ready"
         schema = client.get("/openapi.json").json()
         route = schema["paths"]["/v2/code"]["post"]
         examples = route["requestBody"]["content"]["application/json"]["examples"]

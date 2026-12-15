@@ -5,7 +5,7 @@ import json
 
 from fastapi import Body, FastAPI, HTTPException, Request, Query
 from fastapi.exceptions import RequestValidationError
-from fastapi.responses import JSONResponse, RedirectResponse, StreamingResponse
+from fastapi.responses import FileResponse, JSONResponse, StreamingResponse
 from pydantic import Field
 
 from .config import ROOT, Settings
@@ -46,13 +46,15 @@ def create_app(settings: Settings | None = None, interpreter=None, *, history_be
         title="Halden AP coding API", version="0.7.0", lifespan=lifespan,
         description=("" if settings.api_key or interpreter else
                      "**Docs only for live endpoints.** CSV and JSON preview are available. Restart `python run.py` and paste your key at the hidden prompt to code invoices.\n\n")
-                    + "[Upload a CSV](/upload) or send up to 10,000 lines to **POST /v2/jobs**. "
+                    + "[Home](/) · [CSV Upload](/upload) · [System Health](/status) · [OpenAPI JSON](/openapi.json)\n\n"
+                    "Use **POST /v2/jobs/preview** to validate invoice data for free. "
+                    "Send up to 10,000 lines to **POST /v2/jobs**. "
                     "Open **POST /v2/code**, choose **Try it out** and submit the example. "
                     "Live coding uses your configured OpenAI account. Check each result's status "
                     "and review reasons. Copy request_id to the CSV export route to download a run. "
                     "This service only recommends accounts.",
         openapi_tags=[{"name": key} for key in ("Invoice coding", "Bulk coding", "Saved runs", "Historical comparison", "Service")],
-        swagger_ui_parameters={"defaultModelsExpandDepth": -1},
+        swagger_ui_parameters={"defaultModelsExpandDepth": 1},
     )
 
     @app.exception_handler(RequestValidationError)
@@ -63,7 +65,11 @@ def create_app(settings: Settings | None = None, interpreter=None, *, history_be
 
     @app.get("/", include_in_schema=False)
     async def home():
-        return RedirectResponse("/upload")
+        return FileResponse(ROOT / "ap_coder/web/home.html")
+
+    @app.get("/status", include_in_schema=False)
+    async def system_status():
+        return FileResponse(ROOT / "ap_coder/web/status.html")
 
     @app.get("/health", tags=["Service"], summary="Check startup and local configuration without a model call")
     async def health(request: Request):
@@ -71,7 +77,8 @@ def create_app(settings: Settings | None = None, interpreter=None, *, history_be
             **cutoff,
             "status": "ready" if settings.api_key or interpreter else "configuration_required",
             "model_configured": bool(settings.api_key or interpreter),
-            "model": settings.model, "policy_version": "7",
+            "model": settings.model, "reasoning_effort": settings.reasoning_effort,
+            "policy_version": request.app.state.review_service.policy.version,
             "policy_sha256": request.app.state.review_service.policy.sha256,
         }
 

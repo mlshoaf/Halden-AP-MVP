@@ -1,0 +1,98 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Invoice coding · Halden</title>
+  <link rel="stylesheet" href="/assets/style.css">
+  <link rel="stylesheet" href="/assets/service.css">
+  <script defer src="/assets/service.js"></script>
+</head>
+<body>
+<svg class="symbols" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+  <symbol id="next" viewBox="0 0 24 24"><path d="M4 12h16m-7-7 7 7-7 7"/></symbol>
+  <symbol id="external" viewBox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"/></symbol>
+</svg>
+<header>
+  <nav aria-label="Main">
+    <a class="brand" href="/" aria-label="Halden home">
+      <svg viewBox="0 0 36 36" width="36" height="36" aria-hidden="true">
+        <rect width="36" height="36" rx="10" fill="#086558"/>
+        <path d="M8 8h6v9L8 20zm0 15 20-10v6L8 29zm14-15h6v2l-6 3zm0 17 6-3v6h-6z" fill="#fff"/>
+      </svg>Halden
+    </a>
+    <span class="dept">Accounts payable</span>
+    <span id="health" role="status">Connecting</span>
+    <a class="docs" href="/openapi.json" target="_blank" rel="noopener">OpenAPI <svg><use href="#external"/></svg></a>
+  </nav>
+</header>
+<main class="home">
+  <h1>Invoice coding</h1>
+  <p class="subtitle">Send invoice lines for account recommendations, policy references and review flags.</p>
+  <div class="choices">
+    <a class="choice" href="/docs">
+      <div class="art">
+        <svg viewBox="0 0 152 104" aria-hidden="true">
+          <rect x="38" y="23" width="87" height="66" rx="9" class="shade"/>
+          <rect x="26" y="13" width="88" height="66" rx="9" fill="white"/>
+          <path d="M26 30h88M37 22h2m5 0h2m5 0h2" />
+          <path d="m56 44-11 10 11 10m26-20 11 10-11 10M72 42l-7 24" stroke-width="3.5"/>
+          <path d="M124 14h10m-5-5v10M13 62h6m-3-3v6"/>
+        </svg>
+      </div>
+      <div class="copy">
+        <h2>API Direct</h2>
+        <p>Explore request and response schemas. Try a JSON request in the interactive API docs.</p>
+        <span>Open API docs <svg><use href="#next"/></svg></span>
+      </div>
+    </a>
+    <a class="choice" href="/upload">
+      <div class="art">
+        <svg viewBox="0 0 152 104" aria-hidden="true">
+          <rect x="41" y="19" width="56" height="69" rx="7" class="shade" transform="rotate(-13 69 55)"/>
+          <path d="M63 8h32l18 18v53q0 7-7 7H63q-7 0-7-7V15q0-7 7-7Z" fill="white"/>
+          <path d="M95 8v12q0 6 6 6h12" class="shade"/>
+          <path d="M67 23h15m-15 13h34v34H67zM67 47h34M67 58h34M79 36v34"/>
+          <circle cx="107" cy="74" r="18" class="solid"/>
+          <path d="M107 82V66m-7 7 7-7 7 7" stroke="white" stroke-width="2.8"/>
+          <path d="M21 31h10m-5-5v10m95 0h6m-3-3v6"/>
+        </svg>
+      </div>
+      <div class="copy">
+        <h2>CSV Upload</h2>
+        <p>Preview up to 10,000 lines, follow coding progress and download a single results file.</p>
+        <span>Upload a CSV <svg><use href="#next"/></svg></span>
+      </div>
+    </a>
+    <a class="choice" href="/status">
+      <div class="art">
+        <svg viewBox="0 0 152 104" aria-hidden="true">
+          <rect x="39" y="22" width="84" height="59" rx="9" class="shade"/>
+          <rect x="29" y="13" width="84" height="59" rx="9" fill="white"/>
+          <path d="M41 44h14l7-13 10 25 7-17 5 5h17" stroke-width="3"/>
+          <path d="M71 72v16m-16 0h31"/>
+          <circle cx="111" cy="70" r="17" class="solid"/>
+          <path d="m104 70 5 5 9-10" stroke="white" stroke-width="3"/>
+          <path d="M121 13h10m-5-5v10M13 53h7m-3.5-3.5v7"/>
+        </svg>
+      </div>
+      <div class="copy">
+        <h2>System Health</h2>
+        <p>Check API availability, model configuration and the active coding policy.</p>
+        <span>Check system health <svg><use href="#next"/></svg></span>
+      </div>
+    </a>
+  </div>
+  <section class="quick" aria-labelledby="quick-title">
+    <div>
+      <h2 id="quick-title">Test the API locally</h2>
+      <p>Keep the server running and use a second terminal in the project folder. No model calls or charges.</p>
+    </div>
+    <div class="command">
+      <code>python run.py smoke</code>
+      <button class="link" id="copy" aria-label="Copy smoke test command">Copy</button>
+    </div>
+  </section>
+</main>
+</body>
+</html>

@@ -27,7 +27,11 @@ python examples/submit_job.py ap_history.csv --preview
 
 Expect a server and schema PASS including rejection of an empty batch, then previews of **2 valid** lines and **9,990 valid / 10 invalid** lines. The [upload page](http://127.0.0.1:8000/upload) should show the same history counts. Stop at preview to avoid sending invoices for coding.
 
-Open the [home page](http://127.0.0.1:8000/) and confirm the CSV drop area is visible immediately. Try **Preview sample data**, then **Change file** and drag in a CSV. The API docs link should still open Swagger UI. With no key configured, a valid preview must leave **Run coding** disabled.
+Open the [home page](http://127.0.0.1:8000/) and check all three choices.
+
+1. **API Direct** should open Swagger UI. Look for POST `/v2/code` with single-line and batch examples and the **Schemas** section. Use the browser Back button to return home.
+2. **CSV Upload** should show the drop area. Try **Preview sample data**, then **Change file** and drag in a CSV. With no key configured, a valid preview must leave **Run coding** disabled. Click the Halden logo to return home.
+3. **System Health** should show **Online** and **Preview only**. Click **Check again** and confirm the timestamp updates. Open **View health JSON** to verify `model_configured` is false. These checks do not contact OpenAI.
 
 For a completed job, download the CSV from **Recent jobs**. Count `decided` lines separately for `requires_review` False and True. Then count `abstained`, `input_invalid` and `error`. The five rows on screen should sum to the file length and 100%. During processing, the table includes a pending row.
 
