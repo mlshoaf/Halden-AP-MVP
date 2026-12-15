@@ -73,13 +73,17 @@ def create_app(settings: Settings | None = None, interpreter=None, *, history_be
 
     @app.get("/health", tags=["Service"], summary="Check startup and local configuration without a model call")
     async def health(request: Request):
+        catalog = request.app.state.review_service.catalog
+        today = catalog.at(date.today())
         return {
             **cutoff,
             "status": "ready" if settings.api_key or interpreter else "configuration_required",
             "model_configured": bool(settings.api_key or interpreter),
             "model": settings.model, "reasoning_effort": settings.reasoning_effort,
-            "policy_version": request.app.state.review_service.policy.version,
-            "policy_sha256": request.app.state.review_service.policy.sha256,
+            "policy_version": today.policy_version,
+            "policy_sha256": today.policy_sha256,
+            "policy_release": catalog.release_digest,
+            "amendments": catalog.schedule,
         }
 
     def results_store(request):
@@ -89,8 +93,10 @@ def create_app(settings: Settings | None = None, interpreter=None, *, history_be
         if len(lines) > settings.max_batch:
             raise HTTPException(422, f"Batch limit is {settings.max_batch} lines")
         store = results_store(request)
-        run_id = store.create_run(records, metadata(None, {"source": kind, **cutoff}, settings.model, settings.reasoning_effort), kind=kind, status="running")
         service = request.app.state.review_service
+        meta = metadata(None, {"source": kind, **cutoff}, settings.model, settings.reasoning_effort,
+                        catalog=service.catalog)
+        run_id = store.create_run(records, meta, kind=kind, status="running")
         try:
             response = ReviewResponse(ruleset_version=service.catalog.ruleset_version, request_id=run_id,
                                       results=await service.code(lines))
@@ -118,7 +124,8 @@ def create_app(settings: Settings | None = None, interpreter=None, *, history_be
 
     @app.post("/v2/audit", tags=["Historical comparison"], summary="Compare to previously posted labels")
     async def audit_v2(payload: AuditRequest, request: Request):
-        records = [record_from_row(line.model_dump(mode="json")) for line in payload.lines]
+        catalog = request.app.state.review_service.catalog
+        records = [record_from_row(line.model_dump(mode="json"), catalog=catalog) for line in payload.lines]
         # Remove both target columns before classification, not just before prompting.
         lines = [InvoiceLine.model_validate(line.model_dump(exclude={"account", "policy_ref"})) for line in payload.lines]
         response = await execute_v2(lines, records, request, "api_audit")

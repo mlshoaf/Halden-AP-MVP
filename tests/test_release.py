@@ -76,7 +76,8 @@ def test_home_navigation_docs_and_keyless_health(tmp_path):
         assert 'href="/health"' in client.get("/status").text
         health = client.get("/health").json()
         assert health["status"] == "configuration_required" and health["model_configured"] is False
-        assert health["reasoning_effort"] == settings.reasoning_effort
+        assert health["model"] == settings.model == "gpt-6-luna"
+        assert health["reasoning_effort"] == settings.reasoning_effort == "low"
         assert health["policy_version"] == "7" and "api_key" not in health
 
 

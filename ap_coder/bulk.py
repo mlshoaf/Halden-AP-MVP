@@ -49,7 +49,7 @@ def export_rows(store, job_id):
     fields = ["input_index", "source_row_number", *InvoiceLine.model_fields, "status", "account",
               "requires_review", "confidence_level", "policy_refs", "explanation", "review_reasons",
               "candidate_accounts", "missing_information", "input_errors", "error_code",
-              "model_confidence", "model_rationale", "job_id"]
+              "model_confidence", "model_rationale", "job_id", "policy_version", "policy_sha256"]
     stream = io.StringIO(newline="")
     writer = csv.DictWriter(stream, fieldnames=fields)
     writer.writeheader()
@@ -62,6 +62,8 @@ def export_rows(store, job_id):
             reasons = ["input_invalid"] if invalid else result.get("review_reasons", [])
             values = {
                 **row["input"], "input_index": row["input_index"], "source_row_number": row["source_row_number"],
+                "policy_version": result.get("evidence", {}).get("policy_version"),
+                "policy_sha256": result.get("evidence", {}).get("policy_sha256"),
                 "status": row["status"], "account": row["predicted_account"], "job_id": job_id,
                 "requires_review": invalid or bool(row["requires_review"]), "confidence_level": row["confidence_level"],
                 "policy_refs": " | ".join(row["predicted_policy_refs"]), "review_reasons": " | ".join(reasons),

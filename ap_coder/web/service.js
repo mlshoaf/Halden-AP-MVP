@@ -19,7 +19,8 @@ async function check() {
     el("key").textContent = enabled ? "Configured" : "Missing";
     el("model").textContent = info.model;
     el("effort").textContent = info.reasoning_effort;
-    el("policy").textContent = "Version " + info.policy_version;
+    const scheduled = (info.amendments || []).map(a => a.version + " from " + a.effective_from);
+    el("policy").textContent = ["Version " + info.policy_version + " today", ...scheduled].join(" · ");
     el("cutoff").textContent = info.history_before ? "Before " + info.history_before : "Before each invoice date";
     el("guidance").textContent = enabled ?
       "A key is present. Provider access, credit and quota have not been checked." :

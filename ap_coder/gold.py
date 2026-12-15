@@ -17,6 +17,7 @@ from .config import Settings
 from .models import ACCOUNTS, InvoiceLine
 from .results import ResultsStore
 from .review import ReviewService
+from .policy import active_catalog
 from .contract import RUBRIC_VERSION, PIPELINE_VERSION
 
 DEFAULT_DB = ROOT / "evaluation/results.sqlite"
@@ -36,28 +37,19 @@ def check_labels(account, refs, invoice_date, catalog):
         issues.append("missing_policy_ref")
     if not set(refs) <= available:
         issues.append("unknown_policy_ref")
-    memo_dates = {ref: rule.effective_from for rule in catalog.rules if rule.kind == "memo"
-                  for ref in rule.policy_refs if ref.startswith("A.")}
+    memo_dates = catalog.memo_dates
+    current = catalog
     try:
         day = date.fromisoformat(invoice_date)
+        current = catalog.at(day)
         if any(ref in memo_dates and day < memo_dates[ref] for ref in refs):
             issues.append("policy_ref_not_yet_effective")
-    except ValueError:
+    except (TypeError, ValueError):
         pass  # Input validation separately reports invalid dates.
-    # Narrow conservative compatibility check with known exceptions included.
-    # Multi-reference citations may describe overrides; do not force one-to-one mapping.
-    possible = {
-        "2.1": {"5100", "6200"}, "2.2": {"5200", "6200", "1500"},
-        "2.3": {"5300", "1500"}, "2.4": {"6100"}, "2.5": {"6200", "1500", "1400"},
-        "2.6": {"6300", "1400"}, "2.7": {"6400", "1400", "5300", "6900"},
-        "2.8": {"6500", "1400", "6900", "6700"}, "2.9": {"6600", "1400"},
-        "2.10": {"6650", "1400"}, "2.11": {"6700", "1400"}, "2.12": {"6800", "1500"},
-        "2.13": {"6900", "1400"}, "3.1": {"1500", "6800", "6200"},
-        "3.3": {"1500"}, "3.4": {"1500", "6200"}, "4.1": {"1400"},
-        "5.1": {"6900", "6500", "6700", "1400"}, "5.2": {"6900", "1400"}, "5.3": {"6500"},
-    }
-    if len(refs) == 1 and refs[0] in possible and account not in possible[refs[0]]:
-        issues.append("account_policy_pair_incompatible")
+    if len(refs) == 1:
+        possible = current.historical_accounts(refs[0])
+        if possible and account not in possible:
+            issues.append("account_policy_pair_incompatible")
     return issues
 
 
@@ -95,15 +87,16 @@ def read_gold(path: Path, catalog=None):
     return records
 
 
-def metadata(source: Path | None, scope, model=None, reasoning_effort=None):
-    catalog = load_catalog()
+def metadata(source: Path | None, scope, model=None, reasoning_effort=None, *, catalog=None):
+    catalog = catalog or load_catalog()
     code_files = sorted((ROOT / "ap_coder").glob("*.py"))
     digest = hashlib.sha256(b"".join(path.name.encode() + path.read_bytes() for path in code_files)).hexdigest()
     return {
         "label_authority": "unlabeled" if scope.get("source") in {"api_coding", "bulk"} else "historical_postings",
         "comparison_note": "Posted accounts and sections measure agreement with history. Review outcomes are unavailable.",
         "source": str(source) if source else None, "source_sha256": hashlib.sha256(source.read_bytes()).hexdigest() if source else None,
-        "scope": scope, "model": model, "reasoning_effort": reasoning_effort, "policy_sha256": catalog.policy_sha256,
+        "scope": scope, "model": model, "reasoning_effort": reasoning_effort, "policy_sha256": catalog.latest.policy_sha256,
+        "policy_version": catalog.latest.policy_version, "policy_release": catalog.release_digest,
         "ruleset_version": catalog.ruleset_version, "rubric_version": RUBRIC_VERSION, "implementation_sha256": digest,
         "review_labels_available": False,
         "pipeline_version": PIPELINE_VERSION,
@@ -166,7 +159,8 @@ def main(argv=None):
                                                 status=args.status, mismatches_only=args.mismatches_only)
                 print(json.dumps(report, indent=2, ensure_ascii=False))
             return 0
-        records = read_gold(args.source)
+        catalog = active_catalog(Settings.from_env())
+        records = read_gold(args.source, catalog)
         valid_dates = []
         for record in records:
             try:
@@ -198,7 +192,7 @@ def main(argv=None):
         scope = {"month": month, "selection": "seeded uniform shuffle" if settings else "source order",
                  "seed": args.seed, "reference_history_before": cutoff.isoformat() if cutoff else None}
         info = metadata(args.source, scope, settings.model if settings else None,
-                        settings.reasoning_effort if settings else None)
+                        settings.reasoning_effort if settings else None, catalog=catalog)
         run_id = store.create_run(records, info, status="running" if settings else "prepared")
         if settings:
             report = asyncio.run(score_run(store, run_id, records, settings, cutoff))

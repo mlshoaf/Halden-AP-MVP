@@ -11,3 +11,5 @@
 !ap_coder/web/sample-invoices.csv
 !examples/request.json
 !specs/rule_catalog.json
+!specs/phase1-signoff.json
+!specs/policy_bindings.json

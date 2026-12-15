@@ -87,6 +87,9 @@ def allocated_data(data, index, count):
 async def code_batch(service, lines):
     if not 2 <= len(lines) <= 20:
         raise ValueError("Multi-line inference requires 2–20 lines")
+    # Section 1.3 can carry different amendments. Never share its text across versions.
+    if len({service.catalog.at(line.invoice_date).policy_version for line in lines}) > 1:
+        return await service.code(lines)
     model = service.interpreter
     shared, items, evidence = {}, [], []
     results = [None] * len(lines)

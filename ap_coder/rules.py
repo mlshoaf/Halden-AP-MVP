@@ -1,4 +1,4 @@
-"""Explicit rules for the bundled version-7 policy. No historical-label voting."""
+"""Deterministic operations on the approved invoice-date policy. No historical-label voting."""
 import calendar
 import re
 from datetime import date
@@ -6,33 +6,8 @@ from decimal import Decimal
 
 from .assessment import RuleAssessment
 from .catalog import RuleCatalog, load_catalog
-from .models import Decision, Facts, InvoiceLine
+from .models import ACCOUNTS, Decision, Facts, InvoiceLine
 
-# Purchase nature -> account, policy section and catalog rule before overrides.
-BASE = {
-    "raw_material": ("5100", "2.1", "AC-RAW"),
-    "component": ("5200", "2.2", "AC-COMPONENT"),
-    "freight_in": ("5300", "2.3", "AC-INBOUND"),
-    "freight_out": ("6100", "2.4", "AC-OUTBOUND"),
-    "repair": ("6200", "2.5", "AC-REPAIR"),
-    "plant_equipment": ("6200", "2.5", "AC-REPAIR"),
-    "office_equipment": ("6800", "2.12", "AC-OFFICE"),
-    "software": ("6300", "2.6", "AC-SOFTWARE"),
-    "professional": ("6400", "2.7", "AC-PROFESSIONAL"),
-    "travel": ("6500", "2.8", "AC-TRAVEL"),
-    "utilities": ("6600", "2.9", "AC-UTILITIES"),
-    "insurance": ("6650", "2.10", "AC-INSURANCE"),
-    "marketing": ("6700", "2.11", "AC-MARKETING"),
-    "training": ("6900", "2.13", "AC-TRAINING"),
-    "recruiting": ("6900", "5.2", "SP-RECRUIT"),
-    "entertainment": ("6500", "5.3", "SP-ENTERTAIN"),
-    "conference_registration": ("6900", "5.1", "SP-CONFERENCE"),
-    "conference_booth": ("6700", "5.1", "SP-CONFERENCE"),
-    "conference_travel": ("6500", "5.1", "SP-CONFERENCE"),
-    "customs": ("6400", "2.7", "AC-PROFESSIONAL"),
-    "asset_service": ("1500", "3.3", "CAP-ASSOCIATED"),
-    "improvement": ("6200", "3.4", "CAP-IMPROVEMENT"),
-}
 SERVICE_NATURES = {"software", "professional", "utilities", "insurance", "marketing", "training",
                    "recruiting", "repair", "conference_registration", "conference_booth", "travel",
                    "conference_travel"}
@@ -67,7 +42,7 @@ def vendor_directive(description: str) -> bool:
 def decide(line: InvoiceLine, facts: Facts, known_vendor: bool, index: int = 0,
            *, catalog: RuleCatalog | None = None, trace: list[str] | None = None,
            assessment: RuleAssessment | None = None, typed_gaps=()) -> Decision:
-    catalog = catalog or load_catalog()
+    catalog = (catalog or load_catalog()).at(line.invoice_date)
     if catalog.review_status != "approved":
         raise ValueError("The rule engine requires an approved catalog")
     rules = {r.rule_id: r for r in catalog.rules}
@@ -91,7 +66,10 @@ def decide(line: InvoiceLine, facts: Facts, known_vendor: bool, index: int = 0,
     for question in facts.missing_information:
         detail.require("itemization" if "ASM-MIXED" in matched else "purchase_details", question)
     notes: list[str] = []
-    account, base_ref, rule_id = BASE.get(facts.nature, (None, None, None))
+    account, base_ref, rule_id = catalog.posting(facts.nature)
+    expense_account = account
+    asset = rules["CAP-ASSOCIATED"].account_options[0]
+    prepaid = rules["PRE-QUALIFY"].account_options[0]
     if base_ref:
         mark(rule_id)
         if account not in rules[rule_id].account_options:
@@ -104,13 +82,16 @@ def decide(line: InvoiceLine, facts: Facts, known_vendor: bool, index: int = 0,
     prepaid_limit = number("PRE-QUALIFY", "amount_gte_usd")
     service_months = int(number("PRE-QUALIFY", "duration_months_strictly_greater_than"))
 
+    duration = "three" if service_months == 3 else str(service_months)
+    month_unit = "month" if service_months == 1 else "months"
+
     def require(field, question, affects="account"):
         missing.append(question)
         detail.require(field, question, affects)
 
     def prepaid_options(condition):
-        detail.suggest("1400", condition, ["4.1"])
-        detail.suggest(BASE[facts.nature][0], "If the service does not qualify as an advance payment longer than three months, expense its supported nature.", [base_ref, "4.2"])
+        detail.suggest(prepaid, condition, ["4.1"])
+        detail.suggest(expense_account, f"If the service does not qualify as an advance payment longer than {duration} {month_unit}, expense its supported nature.", [base_ref, "4.2"])
 
     def capitalization_refs():
         refs.append("3.1")
@@ -124,15 +105,15 @@ def decide(line: InvoiceLine, facts: Facts, known_vendor: bool, index: int = 0,
         refs.append("3.2")
         if line.unit_price >= threshold:
             if facts.useful_life_over_year is True:
-                account = "1500"
+                account = asset
                 notes.append(f"Unit cost USD {line.unit_price} meets the USD {threshold} threshold and useful life exceeds one year.")
             elif facts.useful_life_over_year is None:
                 mark("ASM-USEFUL-LIFE")
                 account = None
                 require("useful_life_over_year", "Does the expected useful life exceed one year?")
                 cap_refs = ["3.1", "3.2"] + (["A.1"] if cap_memo_applies else [])
-                detail.suggest("1500", "If expected useful life exceeds one year; unit cost already meets the applicable threshold.", cap_refs)
-                detail.suggest(BASE[facts.nature][0], "If expected useful life is one year or less, expense this item according to its supported use.", [base_ref, *cap_refs])
+                detail.suggest(asset, "If expected useful life exceeds one year; unit cost already meets the applicable threshold.", cap_refs)
+                detail.suggest(expense_account, "If expected useful life is one year or less, expense this item according to its supported use.", [base_ref, *cap_refs])
             else:
                 notes.append("The item does not have a useful life exceeding one year.")
         else:
@@ -140,7 +121,7 @@ def decide(line: InvoiceLine, facts: Facts, known_vendor: bool, index: int = 0,
     elif facts.nature == "improvement" and line.amount >= 0:
         capitalization_refs()
         if line.amount >= threshold:
-            account = "1500"
+            account = asset
             notes.append(f"The improvement extends life or capacity and its line amount meets USD {threshold}.")
         else:
             notes.append(f"The improvement line amount is below USD {threshold}.")
@@ -154,7 +135,7 @@ def decide(line: InvoiceLine, facts: Facts, known_vendor: bool, index: int = 0,
             account = None
             if facts.asset_is_capitalized is None:
                 require("asset_is_capitalized", "Is the identified associated asset capitalized, and is this cost necessary to bring it into service?")
-                detail.suggest("1500", "Only if the identified asset is capitalized and this cost is necessary to bring it into service.", ["3.3"])
+                detail.suggest(asset, "Only if the identified asset is capitalized and this cost is necessary to bring it into service.", ["3.3"])
             else:
                 require("associated_asset_use", "What is the associated noncapitalized asset and its intended use, so the expense account can be determined?")
         else:
@@ -163,7 +144,11 @@ def decide(line: InvoiceLine, facts: Facts, known_vendor: bool, index: int = 0,
         mark("MEM-CUSTOMS")
         account = rules["MEM-CUSTOMS"].account_options[0]
         refs.extend(["A.2", "1.3"])
-        notes.append("The September 2026 memo moves inbound customs brokerage and duties to Freight-In.")
+        memo = rules["MEM-CUSTOMS"]
+        if catalog.amendment_text:
+            notes.append(f"Under policy {catalog.policy_version}, inbound customs brokerage and duties use {ACCOUNTS[account]}.")
+        else:
+            notes.append(f"The {memo.effective_from:%B %Y} memo moves inbound customs brokerage and duties to {ACCOUNTS[account]}.")
 
     if facts.nature == "component":
         mark("ASM-CAP-SCOPE")
@@ -181,8 +166,8 @@ def decide(line: InvoiceLine, facts: Facts, known_vendor: bool, index: int = 0,
                     notes.append("Future service start supports advance treatment under ASM-ADVANCE; payment itself is not verified.")
                     detail.assumptions.append("Advance treatment uses the approved strictly-future service-start proxy; actual payment is not verified.")
                 if advance is True:
-                    account = "1400"
-                    notes.append("Advance service payment is at least USD 12,000 and covers more than three calendar months.")
+                    account = prepaid
+                    notes.append(f"Advance service payment is at least USD {prepaid_limit:,} and covers more than {duration} calendar {month_unit}.")
                 elif advance is None:
                     account = None
                     require("advance_payment", "Confirm advance versus arrears terms; a same-day or earlier service start alone does not establish advance payment.")
@@ -203,7 +188,7 @@ def decide(line: InvoiceLine, facts: Facts, known_vendor: bool, index: int = 0,
             require("service_period", "What are the stated service start and end dates?")
             if facts.advance_payment is None:
                 require("advance_payment", "Is this service paid in advance or billed in arrears?")
-            prepaid_options("If the stated service period exceeds three calendar months and payment is in advance; the amount threshold is already met.")
+            prepaid_options(f"If the stated service period exceeds {duration} calendar {month_unit} and payment is in advance; the amount threshold is already met.")
         elif facts.advance_payment is True and line.amount >= 0:
             mark("PRE-EXPENSE")
             refs.append("4.2")
@@ -213,7 +198,8 @@ def decide(line: InvoiceLine, facts: Facts, known_vendor: bool, index: int = 0,
         mark("ASM-CREDITS")
         possible_asset = facts.nature in {"improvement", "asset_service"} or (
             facts.nature in {"office_equipment", "plant_equipment"} and (
-                line.unit_price >= number("CAP-UNIT", "base_unit_threshold_usd")
+                line.unit_price >= Decimal(rules["CAP-UNIT"].parameters.get(
+                    "credit_floor_usd", rules["CAP-UNIT"].parameters["base_unit_threshold_usd"]))
                 or re.search(r"\b(?:capitalized|fixed asset|capital asset)\b", line.description, re.I)
             )
         )
@@ -228,15 +214,15 @@ def decide(line: InvoiceLine, facts: Facts, known_vendor: bool, index: int = 0,
             detail.candidates.clear()
             if possible_asset:
                 detail.suggest(
-                    "1500",
+                    asset,
                     "If verified original treatment establishes that this credit reverses a capitalized asset cost; "
                     "the current credit amount/date alone cannot establish that treatment.",
                     ["3.3" if facts.nature == "asset_service" else "3.1"],
                 )
             if possible_prepaid:
-                detail.suggest("1400", "If verified original treatment establishes that this credit reverses a prepaid balance.", ["4.1"])
-            original_expense = BASE[facts.nature][0]
-            if original_expense not in {"1400", "1500"}:
+                detail.suggest(prepaid, "If verified original treatment establishes that this credit reverses a prepaid balance.", ["4.1"])
+            original_expense = expense_account
+            if original_expense not in rules["RV-ASSET"].account_options:
                 detail.suggest(original_expense, "If verified original treatment establishes that this credit reverses an expense of the supported purchase nature.", [base_ref])
             notes.append("The negative amount does not establish expense treatment; original posting details are needed.")
         else:
@@ -263,9 +249,10 @@ def decide(line: InvoiceLine, facts: Facts, known_vendor: bool, index: int = 0,
     if facts.nature == "entertainment":
         if facts.attendee_count:
             cost = line.amount / facts.attendee_count
-            if cost > number("SP-ENTERTAIN", "per_attendee_gt_usd"):
+            entertainment_limit = number("SP-ENTERTAIN", "per_attendee_gt_usd")
+            if cost > entertainment_limit:
                 reasons.append("entertainment_limit")
-                notes.append(f"Cost per attendee exceeds USD 150 ({cost:.2f}).")
+                notes.append(f"Cost per attendee exceeds USD {entertainment_limit} ({cost:.2f}).")
         else:
             require("attendee_count", "How many people attended, including the host, to check the per-attendee limit?", "review_control")
 
@@ -278,7 +265,7 @@ def decide(line: InvoiceLine, facts: Facts, known_vendor: bool, index: int = 0,
         mark("RV-NEW")
         reasons.append("new_vendor")
         refs.append("6.3")
-    if account in {"1400", "1500"}:
+    if account in rules["RV-ASSET"].account_options:
         mark("RV-ASSET")
         reasons.append("capital_or_prepaid")
         refs.append("6.4")

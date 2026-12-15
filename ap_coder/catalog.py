@@ -1,14 +1,15 @@
 """Validate the signed rule catalog and generate its policy index."""
 import hashlib
+import json
 from pathlib import Path
 import re
 from datetime import date
-from typing import Literal
+from typing import Literal, get_args
 
-from pydantic import Field, model_validator
+from pydantic import Field, PrivateAttr, model_validator
 
 from .config import ROOT
-from .models import ACCOUNTS, StrictModel
+from .models import ACCOUNTS, Nature, StrictModel
 
 
 class RuleDefinition(StrictModel):
@@ -33,7 +34,7 @@ class RuleCatalog(StrictModel):
     schema_version: Literal["1"]
     ruleset_version: str
     policy_file: Literal["policy.md"]
-    policy_version: Literal["7"]
+    policy_version: str = Field(min_length=1, max_length=64)
     policy_sha256: str = Field(pattern=r"^[a-f0-9]{64}$")
     review_status: Literal["draft", "approved"]
     reviewer: str | None
@@ -42,6 +43,48 @@ class RuleCatalog(StrictModel):
     policy_review_reasons: list[str]
     system_review_reasons: list[str]
     rules: list[RuleDefinition] = Field(min_length=1)
+
+    # Only approved input files populate these runtime fields.
+    _postings: dict[str, tuple[str, str, str]] = PrivateAttr(default_factory=dict)
+    _extra_history: dict[str, list[str]] = PrivateAttr(default_factory=dict)
+    _timeline: list[tuple[date, "RuleCatalog"]] = PrivateAttr(default_factory=list)
+    _notice: str = PrivateAttr(default="")
+    _digest: str = PrivateAttr(default="")
+
+    @property
+    def release_digest(self):
+        return self._digest
+
+    @property
+    def schedule(self):
+        return [{"version": snapshot.policy_version, "effective_from": start.isoformat()}
+                for start, snapshot in self._timeline]
+
+    @property
+    def amendment_text(self):
+        return self._notice
+
+    def at(self, day: date):
+        return next((snapshot for start, snapshot in reversed(self._timeline) if day >= start), self)
+
+    @property
+    def latest(self):
+        return self._timeline[-1][1] if self._timeline else self
+
+    @property
+    def memo_dates(self):
+        return {ref: r.effective_from for r in self.rules if r.kind == "memo"
+                for ref in r.policy_refs if ref.startswith("A.")}
+
+    def historical_accounts(self, section):
+        # Some historical postings have more than one valid treatment per section.
+        possible = set(self._extra_history.get(section, ()))
+        possible.update(gl for gl, ref, _ in self._postings.values() if ref == section)
+        return possible
+
+    def posting(self, nature):
+        """The resolved GL, primary policy section and authorizing rule for a purchase."""
+        return self._postings.get(nature, (None, None, None))
 
     @model_validator(mode="after")
     def catalog_integrity(self):
@@ -85,13 +128,35 @@ class RuleCatalog(StrictModel):
 
 
 def load_catalog(path: Path | None = None, policy_path: Path | None = None) -> RuleCatalog:
-    catalog = RuleCatalog.model_validate_json((path or ROOT / "specs/rule_catalog.json").read_text(encoding="utf-8"))
+    specs = ROOT / "specs"
+    source = (path or specs / "rule_catalog.json").read_bytes()
+    if path is None:
+        signoff = json.loads((specs / "phase1-signoff.json").read_text(encoding="utf-8"))
+        if hashlib.sha256(source).hexdigest() != signoff["catalog_sha256"]:
+            raise ValueError("Base catalog differs from its signed snapshot")
+    catalog = RuleCatalog.model_validate_json(source)
     raw = (policy_path or ROOT / "policy.md").read_bytes()
     if hashlib.sha256(raw).hexdigest() != catalog.policy_sha256:
-        raise ValueError("Catalog policy hash differs from the supplied policy")
+        raise ValueError("Policy changed: catalog policy hash differs from the supplied policy")
     refs = set(re.findall(r"^### ((?:\d+|A)\.\d+) ", raw.decode("utf-8-sig"), re.M))
     if any(not set(r.policy_refs) <= refs for r in catalog.rules):
         raise ValueError("Catalog cites an unknown policy section")
+    bindings = (specs / "policy_bindings.json").read_bytes()
+    mappings = json.loads(bindings)
+    choices = mappings["posting_options"]
+    catalog._extra_history = mappings["additional_historical_accounts"]
+    if any(ref not in refs or not set(values) <= ACCOUNTS.keys()
+           for ref, values in catalog._extra_history.items()):
+        raise ValueError("Invalid historical account reference")
+    by_id = {r.rule_id: r for r in catalog.rules}
+    if set(choices) != set(get_args(Nature)) - {"no_account", "unknown"}:
+        raise ValueError("Incomplete purchase mappings")
+    for nature, (rid, option) in choices.items():
+        rule = by_id.get(rid)
+        if not rule or type(option) is not int or not 0 <= option < len(rule.account_options):
+            raise ValueError(f"Invalid purchase mapping for {nature}")
+        catalog._postings[nature] = (rule.account_options[option], rule.policy_refs[0], rid)
+    catalog._digest = hashlib.sha256(source + bindings).hexdigest()
     return catalog
 
 

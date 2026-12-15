@@ -39,6 +39,7 @@ def assess_facts(line: InvoiceLine, facts: Facts, known_vendor: bool, *, catalog
                  index=0, model_evidence: DecisionEvidence | None = None,
                  typed_gaps=(), support_kind="interpreted") -> ReviewDecision:
     """Assess established facts and any unresolved policy conditions."""
+    catalog = catalog.at(line.invoice_date)
     trace = []
     assessment = RuleAssessment()
     decision = decide(line, facts, known_vendor, index,

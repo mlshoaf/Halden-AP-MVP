@@ -1,0 +1,4 @@
+invoice_id,invoice_date,vendor,description,quantity,unit_price,amount,service_start,service_end
+REVIEW-DEC,2026-12-31,Alliance Install & Repair,540 cartons of printer paper for the administrative office,540,50,27000,,
+REVIEW-JAN,2027-01-01,Alliance Install & Repair,540 cartons of printer paper for the administrative office,540,50,27000,,
+REVIEW-AT,2027-01-01,Alliance Install & Repair,600 cartons of printer paper for the administrative office,600,50,30000,,

@@ -9,6 +9,7 @@ from dataclasses import dataclass
 from datetime import date
 from pathlib import Path
 
+from .catalog import load_catalog
 from .models import InvoiceLine
 
 
@@ -70,10 +71,14 @@ SERVICE_REFS = {"2.5", "2.6", "2.7", "2.8", "2.9", "2.10", "2.11", "2.13"}
 
 
 class PolicyStore:
-    def __init__(self, path: Path):
+    def __init__(self, path: Path, catalog=None):
+        self.catalog = catalog or load_catalog(policy_path=path)
         raw = path.read_bytes()
-        self.sha256 = hashlib.sha256(raw).hexdigest()
-        self.version = "7"
+        if hashlib.sha256(raw).hexdigest() != self.catalog.policy_sha256:
+            raise ValueError("Policy changed during startup")
+        self.version = self.catalog.latest.policy_version
+        self.sha256 = self.catalog.latest.policy_sha256
+        self.memo_dates = self.catalog.memo_dates
         self.chunks: dict[str, PolicyChunk] = {}
         text = raw.decode("utf-8-sig")
         headings = list(re.finditer(r"^### ((?:\d+|A)\.\d+) (.+)$", text, re.M))
@@ -81,7 +86,7 @@ class PolicyStore:
             body = text[match.end():headings[i + 1].start() if i + 1 < len(headings) else len(text)]
             body = re.split(r"^## ", body, maxsplit=1, flags=re.M)[0].strip()
             self.chunks[match[1]] = PolicyChunk(match[1], match[2], body)
-        if len(self.chunks) != 34:
+        if not self.chunks or not {ref for r in self.catalog.rules for ref in r.policy_refs} <= self.chunks.keys():
             raise ValueError("Unexpected policy structure; review policy parser and rule mapping")
         self.db = sqlite3.connect(":memory:", check_same_thread=False)
         self.db.execute("CREATE VIRTUAL TABLE policy_fts USING fts5(ref UNINDEXED, content)")
@@ -94,8 +99,7 @@ class PolicyStore:
         self.db.close()
 
     def applicable(self, ref: str, invoice_date: date) -> bool:
-        return not ((ref == "A.1" and invoice_date < date(2026, 7, 1)) or
-                    (ref == "A.2" and invoice_date < date(2026, 9, 1)))
+        return ref not in self.memo_dates or invoice_date >= self.memo_dates[ref]
 
     def retrieve(self, line: InvoiceLine, extra_refs=(), *, history=()) -> list[PolicyChunk]:
         terms = list(dict.fromkeys(tokens(line.description)))[:60]
@@ -138,6 +142,8 @@ class PolicyStore:
             chunk = self.chunks[ref]
             # Quote the source directly. Section 1.3 has two precedence rules.
             excerpt = "\n\n".join(chunk.text.split("\n\n")[:2 if ref == "1.3" else 1])
+            if ref == "1.3":
+                excerpt += self.catalog.at(line.invoice_date).amendment_text
             if used + len(excerpt) > CONTEXT_CHAR_LIMIT:
                 if ref in required:
                     raise ValueError("Core policy context exceeds its budget")

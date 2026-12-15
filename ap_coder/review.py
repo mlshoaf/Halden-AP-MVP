@@ -6,16 +6,14 @@ import time
 
 from pydantic import ValidationError
 
-from .catalog import load_catalog
 from .confidence import assess_facts
 from .config import Settings
 from .contract import DecisionEvidence, DiagnosticFacts, PipelineAudit, ReviewDecision, ReviewError
 from .materiality import assess_materiality
 from .models import InvoiceLine
+from .policy import active_catalog
 from .provider import OpenAIInterpreter, ProviderError, SYSTEM
 from .retrieval import HistoryStore, PolicyStore
-
-SUPPORTED_POLICY_SHA256 = "08370f131234fb1ca99b35b6257e35373067aba5f1a5fbbeb1bc9af199a66771"
 
 
 class ReviewInterpreter(OpenAIInterpreter):
@@ -63,17 +61,10 @@ An item can be clearly identified while its accounting treatment is unresolved.
 class ReviewService:
     def __init__(self, settings: Settings, interpreter=None, history_before: date | None = None):
         self.settings = settings
-        self.policy = PolicyStore(settings.data_dir / "policy.md")
-        if self.policy.sha256 != SUPPORTED_POLICY_SHA256:
-            self.policy.close()
-            raise ValueError("Policy changed: review rules.py and regression cases before updating SUPPORTED_POLICY_SHA256")
-        try:
-            self.catalog = load_catalog(policy_path=settings.data_dir / "policy.md")
-            if self.catalog.review_status != "approved":
-                raise ValueError("The service requires an approved rule catalog")
-        except ValueError:
-            self.policy.close()
-            raise
+        self.catalog = active_catalog(settings)
+        if self.catalog.review_status != "approved":
+            raise ValueError("The service requires an approved rule catalog")
+        self.policy = PolicyStore(settings.data_dir / "policy.md", self.catalog)
         self.history = HistoryStore(settings.data_dir / "ap_history.csv", settings.cache_dir)
         self.history_before = history_before
         self.interpreter = interpreter or ReviewInterpreter(settings)
@@ -97,8 +88,9 @@ class ReviewService:
             raise ProviderError("invalid_model_evidence", "Interpretation lacks exact invoice evidence")
         bounded = [q[i:i + 1000].strip() for q in quotes for i in range(0, len(q), 1000)]
         known_vendor = self.history.known_vendor(line)
+        effective = self.catalog.at(line.invoice_date)
         evidence = DecisionEvidence(
-            policy_version=self.policy.version, policy_sha256=self.policy.sha256,
+            policy_version=effective.policy_version, policy_sha256=effective.policy_sha256,
             vendor_status="known_from_snapshot" if known_vendor else "no_prior_in_snapshot",
             input_quotes=[q for q in bounded if q][:8], history_invoice_ids=examples,
             model=interpretation.model, usage=interpretation.usage,

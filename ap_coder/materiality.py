@@ -41,6 +41,7 @@ class MaterialityResult:
 
 
 def assess_materiality(line, facts: ReviewFacts, catalog) -> MaterialityResult:
+    catalog = catalog.at(line.invoice_date)
     rules = {rule.rule_id: rule for rule in catalog.rules}
     limit = Decimal(rules["PRE-QUALIFY"].parameters["amount_gte_usd"])
     months = int(rules["PRE-QUALIFY"].parameters["duration_months_strictly_greater_than"])

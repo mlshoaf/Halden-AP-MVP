@@ -12,6 +12,8 @@ python run.py
 
 The first start creates `.venv` and installs pinned dependencies over the internet. At the hidden prompt, enter your own OpenAI API key for this session or press **Enter** to explore the API and preview files for free. Restart with a key to enable coding. For unattended use, set `OPENAI_API_KEY` in the environment or a private local `.env`. See [optional settings](.env.example).
 
+The default is **Luna Low** (`gpt-6-luna` with `low` reasoning) for both JSON and CSV. Existing `OPENAI_MODEL` and `OPENAI_REASONING_EFFORT` settings take precedence. To adopt the default, remove those overrides from your environment and local `.env`, restart and check [System Health](http://127.0.0.1:8000/status).
+
 Open [Halden](http://127.0.0.1:8000/) and choose a task. Stop the server with Ctrl+C.
 
 - [API Direct](http://127.0.0.1:8000/docs) shows request and response schemas, examples and interactive testing.
@@ -75,12 +77,22 @@ python run.py --history-before 2026-10-01
 
 Drop [october-2026-100.csv](examples/october-2026-100.csv) into the [CSV upload area](http://127.0.0.1:8000/upload). Expect **100 valid, 0 invalid**. The file keeps the original order and historical `account` and `policy_ref` for comparison. Upload ignores those two columns when coding. Compare the output to the input by `invoice_id`.
 
-Preview is free. **Run coding** uses your key and incurs charges. The recorded Terra low comparison had 73 decisions without review, 6 decisions needing review and 21 abstentions. Live results can vary. Restart with `python run.py` to restore normal date-based retrieval. The cutoff restricts example retrieval only. Vendor checks still look for invoices dated before each line.
+Preview is free. **Run coding** uses your key and incurs charges. Both Luna Low runs returned **72 decisions without review, 6 decisions needing review, 22 abstentions and 0 errors**. The 28 lines sent to AP include all 22 abstentions. Live results can vary. Restart with `python run.py` to restore normal date-based retrieval. The cutoff restricts example retrieval only. Vendor checks still look for invoices dated before each line.
 
 ## How the service decides
 
 [Retrieval](ap_coder/retrieval.py) selects applicable [policy](policy.md) sections and prior examples. [Model interpretation](ap_coder/review.py) extracts purchase facts from untrusted text. [Materiality checks](ap_coder/materiality.py) identify gaps that could change the treatment. [Accounting rules](ap_coder/rules.py) apply the [rule catalog](RULES.md), and [response validation](ap_coder/contract.py) checks decisions and supporting evidence.
 
-We use a model for varied descriptions and keep thresholds and mandatory reviews in Python so AP can check the controls. Terra low is the default because it produced the fewest review flags in the measured comparison. Interactive requests interpret each line separately. [Bulk jobs](ap_coder/jobs.py) run one job at a time with up to six concurrent calls of five lines each. A failed batch can trigger [individual recovery](ap_coder/batching.py). See [test instructions](TESTING.md), [measured results](EVALUATION.md) and [deployment and scaled costs](DEPLOY.md).
+Python applies the controls to model-interpreted purchases. The approved catalog supplies thresholds and account options. Each line uses the policy in force on its invoice date. Interactive requests interpret each line separately. [Bulk jobs](ap_coder/jobs.py) run one job at a time with up to six concurrent calls of five lines each. A failed batch can trigger [individual recovery](ap_coder/batching.py). See [test instructions](TESTING.md), [measured results](EVALUATION.md) and [deployment and scaled costs](DEPLOY.md).
+
+## Why Luna Low
+
+On two runs of the same 100 October lines, Luna Low averaged **30.89 seconds and $0.03025 in inference per 100 lines**, the fastest and least expensive of the four configurations. It matched the posted account on 153 of 156 decisions (98.1%). All three disagreements escaped review. The history is a comparison point, and AP still needs to validate the results. The two runs reused the same invoices.
+
+Replaying identical model responses through the original and dated policy engines produced the same outcomes on all 400 comparisons. Independent live runs can vary. See the [System Analysis](analysis/Halden-AP-evaluation.pdf), [cost workbook](analysis/Halden-AP-cost-model.xlsx) and [caching study](analysis/Halden-AP-caching.pdf).
+
+## Monthly policy changes
+
+The supplied `policy.md` and signed catalog stay intact. A reviewer can issue a [dated Markdown amendment](examples/january-2027.md) for supported thresholds and expense account changes. The [monthly test](TESTING.md#monthly-policy-change) previews the effect offline, creates a local release and explains activation and rollback. Published files are inert until selected with `AP_POLICY_RELEASE` and loaded at startup. Leave it unset for the original policy and benchmark.
 
 **AI use.** OpenAI Codex assisted with data review, design, implementation, testing, analysis and documentation. The live experiments used OpenAI Terra and Luna. The service uses the configured model for purchase interpretation.

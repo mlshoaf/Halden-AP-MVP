@@ -7,12 +7,12 @@ import math
 from pathlib import Path
 import time
 
-from .catalog import load_catalog
+from .policy import active_catalog
 from .config import ROOT, Settings
 from .models import Decision, Facts, InvoiceLine
 from .retrieval import HistoryStore, PolicyStore
 from .rules import decide
-from .review import SUPPORTED_POLICY_SHA256, ReviewService
+from .review import ReviewService
 from .contract import ReviewDecision
 from evaluation.cases import CASES
 
@@ -59,11 +59,8 @@ def summarize(records):
 
 
 def rules_evaluation(settings, cases):
-    policy = PolicyStore(settings.data_dir / "policy.md")
-    if policy.sha256 != SUPPORTED_POLICY_SHA256:
-        policy.close()
-        raise ValueError("Policy hash does not match implemented rules")
-    catalog = load_catalog(policy_path=settings.data_dir / "policy.md")
+    catalog = active_catalog(settings)
+    policy = PolicyStore(settings.data_dir / "policy.md", catalog)
     history = HistoryStore(settings.data_dir / "ap_history.csv", settings.cache_dir)
     records = []
     try:

@@ -33,8 +33,20 @@ USAGE = {"input_tokens": 2101, "output_tokens": 513, "input_tokens_details": {
 
 
 def answer(obj, status="completed"):
-    return httpx.Response(200, json={"model": "gpt-6.1-terra", "status": status,
+    return httpx.Response(200, json={"model": Settings.model, "status": status,
         "output": [{"content": [{"type": "output_text", "text": json.dumps(obj)}]}], "usage": USAGE})
+
+
+def test_model_defaults_and_explicit_overrides(monkeypatch):
+    monkeypatch.setattr("ap_coder.config.load_dotenv", lambda *args, **kwargs: None)
+    monkeypatch.delenv("OPENAI_MODEL", raising=False)
+    monkeypatch.delenv("OPENAI_REASONING_EFFORT", raising=False)
+    defaults = Settings.from_env()
+    assert (defaults.model, defaults.reasoning_effort) == ("gpt-6-luna", "low")
+    monkeypatch.setenv("OPENAI_MODEL", "gpt-6.1-terra")
+    monkeypatch.setenv("OPENAI_REASONING_EFFORT", "high")
+    override = Settings.from_env()
+    assert (override.model, override.reasoning_effort) == ("gpt-6.1-terra", "high")
 
 
 def engine(tmp_path, handler):
@@ -63,6 +75,7 @@ async def test_batch_transport_and_per_line_controls(tmp_path, n):
         assert len(calls) == 1
         body = calls[0]
         assert body["text"]["format"]["strict"] and body["max_output_tokens"] >= n * 512
+        assert body["model"] == "gpt-6-luna"
         assert body["reasoning"] == {"effort": "low"} and not body["store"]
         context = json.loads(body["input"][1]["content"])
         assert len(context["items"]) == n
@@ -242,7 +255,7 @@ async def test_meter_counts_bad_envelopes_and_fallback_separately(tmp_path):
         return answer({}, "incomplete") if len(meter.calls) == 1 else answer(FACTS)
 
     service = engine(tmp_path, handler)
-    meter = Meter(tmp_path / "test.jsonl")
+    meter = Meter(tmp_path / "test.jsonl", Settings.model, Settings.reasoning_effort)
     service.interpreter.client.event_hooks = {"request": [meter.sending], "response": [meter.received]}
     try:
         results = await code_batch(service, invoices(2))
@@ -251,7 +264,7 @@ async def test_meter_counts_bad_envelopes_and_fallback_separately(tmp_path):
         assert entry["attempts"] == entry["metered"] == 3
         assert entry["calls_by_size"] == {2: 1, 1: 2}
         assert entry["tokens"]["input"] == 6303
-        assert Decimal(entry["usd"]) == Decimal("0.012348")
+        assert Decimal(entry["usd"]) == Decimal("0.0012498")
     finally:
         await service.close()
 
@@ -296,11 +309,15 @@ def test_normalized_cost_only_reprices_reads():
     assert no_reuse_usd({"tokens": {"cached": 0}, "usd": "0.123"}) == Decimal("0.123")
 
 
-def test_model_comparison_reproduces_recorded_prices_and_settings(tmp_path):
+@pytest.mark.parametrize("trial,expected", [
+    ("runs", {"TL": "0.29039750", "TH": "0.61134000", "LL": "0.03311335", "LH": "0.15887900"}),
+    ("repeat_runs", {"TL": "0.29090250", "TH": "0.51137250", "LL": "0.03334028", "LH": "0.15965950"}),
+])
+def test_model_comparison_reproduces_recorded_prices_and_settings(tmp_path, trial, expected):
     assert PRICES["sample_sha256"] == SAMPLE_SHA
-    expected = {"TL": "0.29039750", "TH": "0.61134000", "LL": "0.03311335", "LH": "0.15887900"}
-    assert set(MODELS) == {run["arm"] for run in PRICES["runs"]} == set(expected)
-    for run in PRICES["runs"]:
+    assert set(MODELS) == {run["arm"] for run in PRICES[trial]} == set(expected)
+    for run in PRICES[trial]:
+        assert sum(run[k] for k in ("matches", "disagreements", "abstentions", "errors")) == run["lines"] == 100
         arm = run["arm"]
         assert MODELS[arm] == (run["model"], run["effort"], run["timeout"])
         assert (run["batch_size"], run["slots"]) == (5, 6)

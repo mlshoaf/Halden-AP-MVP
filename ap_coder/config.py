@@ -26,9 +26,10 @@ def interactive_input():
 @dataclass(frozen=True)
 class Settings:
     data_dir: Path = ROOT
+    policy_release: Path | None = None
     cache_dir: Path = ROOT / ".cache"
     api_key: str = field(default="", repr=False)
-    model: str = "gpt-6.1-terra"
+    model: str = "gpt-6-luna"
     reasoning_effort: str = "low"
     timeout: float = 45
     concurrency: int = 7
@@ -46,6 +47,7 @@ class Settings:
         load_dotenv(ROOT / ".env", override=False)
         return cls(
             data_dir=Path(os.getenv("AP_DATA_DIR", str(ROOT))),
+            policy_release=Path(os.environ["AP_POLICY_RELEASE"]) if os.getenv("AP_POLICY_RELEASE") else None,
             cache_dir=Path(os.getenv("AP_CACHE_DIR", str(ROOT / ".cache"))),
             api_key=os.getenv("OPENAI_API_KEY", "").strip(),
             model=os.getenv("OPENAI_MODEL", cls.model),

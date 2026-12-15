@@ -27,7 +27,7 @@ ReviewReason = Literal[
 
 
 class DecisionEvidence(StrictModel):
-    policy_version: Literal["7"]
+    policy_version: str = Field(min_length=1, max_length=64)
     policy_sha256: str = Field(pattern=r"^[a-f0-9]{64}$")
     vendor_status: Literal["known_from_snapshot", "no_prior_in_snapshot", "unknown"]
     input_quotes: list[Text] = Field(min_length=1, max_length=8)
@@ -113,8 +113,6 @@ class ReviewDecision(StrictModel):
                 raise ValueError("Abstention needs an uncertainty reason")
         if "no_account" in self.review_reasons and (level < 4 or self.account is not None or self.status != "decided"):
             raise ValueError("no_account is a positive exclusion finding, not uncertainty")
-        if self.account in {"1400", "1500"} and "capital_or_prepaid" not in self.review_reasons:
-            raise ValueError("Balance-sheet coding always requires capital_or_prepaid review")
         if self.missing_information and "insufficient_information" not in self.review_reasons:
             raise ValueError("Missing material information requires review")
         if "insufficient_information" in self.review_reasons and not self.missing_information:
@@ -189,16 +187,19 @@ def validate_review_response(request, response, catalog: RuleCatalog | None = No
         raise ValueError("Wrong ruleset version")
     if len(response.results) != len(request.lines):
         raise ValueError("Response count differs from input line count")
-    by_id = {r.rule_id: r for r in catalog.rules}
+    memo_dates = catalog.memo_dates
     allowed_refs = {ref for r in catalog.rules for ref in r.policy_refs}
-    memo_dates = {ref: r.effective_from for r in catalog.rules if r.kind == "memo" for ref in r.policy_refs if ref.startswith("A.")}
-    amount_limit = by_id["RV-LARGE"].parameters["amount_gte_usd"]
     for line, result in zip(request.lines, response.results):
         if result.invoice_id != line.invoice_id:
             raise ValueError("Response invoice ID differs from input")
         if isinstance(result, ReviewError):
             continue
-        if result.evidence.policy_sha256 != catalog.policy_sha256:
+        effective = catalog.at(line.invoice_date)
+        by_id = {r.rule_id: r for r in effective.rules}
+        amount_limit = by_id["RV-LARGE"].parameters["amount_gte_usd"]
+        if result.evidence.policy_version != effective.policy_version:
+            raise ValueError("Decision policy version differs from applicable policy")
+        if result.evidence.policy_sha256 != effective.policy_sha256:
             raise ValueError("Decision policy hash differs from catalog")
         if not set(result.matched_rule_ids) <= set(by_id):
             raise ValueError("Unknown matched rule ID")
@@ -215,6 +216,8 @@ def validate_review_response(request, response, catalog: RuleCatalog | None = No
                 raise ValueError("Matched rule is not effective for invoice date")
         if any(q.casefold() not in line.description.casefold() for q in result.evidence.input_quotes):
             raise ValueError("Evidence quote is absent from invoice description")
+        if result.account in by_id["RV-ASSET"].account_options and "capital_or_prepaid" not in result.review_reasons:
+            raise ValueError("Balance-sheet coding always requires capital_or_prepaid review")
         if line.amount >= Decimal(amount_limit) and "over_limit" not in result.review_reasons:
             raise ValueError("Amount requires over_limit regardless of confidence")
         for reason in result.review_reasons:

@@ -97,13 +97,15 @@ class JobQueue:
             scope["history_before"] = self.history_before
         existing = self.store.job_meta(job_id)
         if existing:
+            if existing.get("policy_release") != self.service.catalog.release_digest:
+                raise HTTPException(409, "This Idempotency-Key belongs to a different policy release.")
             if existing["scope"] != scope:
                 raise HTTPException(409, "This Idempotency-Key already identifies a different submission.")
             return self.store.get_job(job_id), False
         valid = any(not row["input_errors"] for row in submission.records)
         if valid:
             self.check_key()
-        meta = metadata(None, scope, self.settings.model, self.settings.reasoning_effort)
+        meta = metadata(None, scope, self.settings.model, self.settings.reasoning_effort, catalog=self.service.catalog)
         meta["model_batch_size"] = self.settings.model_batch_size
         meta["bulk_slots"] = self.slots
         self.store.create_run(submission.records, meta, kind="bulk",
@@ -125,12 +127,12 @@ class JobQueue:
                     raise HTTPException(409, "Only paused jobs can resume.")
                 self.check_key()
                 old = self.store.job_meta(job_id)
-                new = metadata(None, old["scope"], self.settings.model, self.settings.reasoning_effort)
+                new = metadata(None, old["scope"], self.settings.model, self.settings.reasoning_effort, catalog=self.service.catalog)
                 if old["scope"].get("history_before") != self.history_before:
                     raise HTTPException(409, "Resume with the same historical example cutoff.")
                 if old.get("model_batch_size", 1) != self.settings.model_batch_size:
                     raise HTTPException(409, "Resume with the same model batch size.")
-                if any(old[k] != new[k] for k in ("model", "reasoning_effort", "policy_sha256", "implementation_sha256")):
+                if any(old.get(k) != new[k] for k in ("model", "reasoning_effort", "policy_release", "policy_sha256", "implementation_sha256")):
                     raise HTTPException(409, "Resume with the same model, reasoning, policy and code version.")
                 self.store.transition(job_id, "queued")
                 self.waiting.put_nowait(job_id)

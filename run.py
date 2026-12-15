@@ -14,6 +14,7 @@ COMMANDS = {
     "test": "pytest",
     "evaluate": "ap_coder.evaluate",
     "spec": "ap_coder.spec",
+    "policy": "ap_coder.policy",
     "benchmark": "ap_coder.gold",
     "throughput": "evaluation.throughput",
 }

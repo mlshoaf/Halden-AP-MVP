@@ -175,5 +175,158 @@
       "mean_call_s": 9.913,
       "p95_call_s": 20.055
     }
+  ],
+  "repeat_runs": [
+    {
+      "effort": "low",
+      "model": "gpt-6.1-terra",
+      "arm": "TL",
+      "run_id": "1710193d-b657-450a-a776-d2b6dc5f05dc",
+      "started_utc": "2026-12-15T19:18:16.227055+00:00",
+      "lines": 100,
+      "batch_size": 5,
+      "slots": 6,
+      "scheduling": "rolling",
+      "seconds": 50.808,
+      "matches": 70,
+      "disagreements": 3,
+      "unflagged_disagreements": 3,
+      "policy_covered": 78,
+      "flagged": 32,
+      "abstentions": 27,
+      "errors": 0,
+      "attempts": 20,
+      "metered": 20,
+      "calls_by_size": {
+        "5": 20
+      },
+      "tokens": {
+        "input": 163450,
+        "ordinary": 60,
+        "cached": 31084,
+        "write_30m": 132306,
+        "write_12h": 0,
+        "output": 17321,
+        "reasoning": 1600
+      },
+      "usd": "0.2536017",
+      "mean_call_s": 13.296,
+      "p95_call_s": 15.2383,
+      "timeout": 45
+    },
+    {
+      "effort": "high",
+      "model": "gpt-6.1-terra",
+      "arm": "TH",
+      "run_id": "4b4fdd24-b5ef-4f7a-b7ae-62538bfcdcb3",
+      "timeout": 120,
+      "started_utc": "2026-12-15T19:19:07.126011+00:00",
+      "lines": 100,
+      "batch_size": 5,
+      "slots": 6,
+      "scheduling": "rolling",
+      "seconds": 187.229,
+      "matches": 69,
+      "disagreements": 3,
+      "unflagged_disagreements": 3,
+      "policy_covered": 81,
+      "flagged": 34,
+      "abstentions": 28,
+      "errors": 0,
+      "attempts": 30,
+      "metered": 30,
+      "calls_by_size": {
+        "5": 20,
+        "1": 10
+      },
+      "tokens": {
+        "input": 208364,
+        "ordinary": 90,
+        "cached": 35990,
+        "write_30m": 172284,
+        "write_12h": 0,
+        "output": 50188,
+        "reasoning": 32453
+      },
+      "usd": "0.4681845",
+      "mean_call_s": 34.706,
+      "p95_call_s": 65.9793
+    },
+    {
+      "effort": "low",
+      "model": "gpt-6-luna",
+      "arm": "LL",
+      "run_id": "6c214d0f-fb38-4eed-9409-af369b9f8394",
+      "timeout": 120,
+      "started_utc": "2026-12-15T19:22:37.213994+00:00",
+      "lines": 100,
+      "batch_size": 5,
+      "slots": 6,
+      "scheduling": "rolling",
+      "seconds": 27.909,
+      "matches": 77,
+      "disagreements": 1,
+      "unflagged_disagreements": 1,
+      "policy_covered": 85,
+      "flagged": 28,
+      "abstentions": 22,
+      "errors": 0,
+      "attempts": 23,
+      "metered": 23,
+      "calls_by_size": {
+        "5": 20,
+        "1": 3
+      },
+      "tokens": {
+        "input": 175140,
+        "ordinary": 69,
+        "cached": 25812,
+        "write_30m": 149259,
+        "write_12h": 0,
+        "output": 22899,
+        "reasoning": 4530
+      },
+      "usd": "0.030371895",
+      "mean_call_s": 6.491,
+      "p95_call_s": 8.7415
+    },
+    {
+      "effort": "high",
+      "model": "gpt-6-luna",
+      "arm": "LH",
+      "run_id": "d726ca94-eedf-468e-b9d9-de9b83d8f17b",
+      "timeout": 120,
+      "started_utc": "2026-12-15T19:23:05.206556+00:00",
+      "lines": 100,
+      "batch_size": 5,
+      "slots": 6,
+      "scheduling": "rolling",
+      "seconds": 301.074,
+      "matches": 63,
+      "disagreements": 1,
+      "unflagged_disagreements": 1,
+      "policy_covered": 79,
+      "flagged": 40,
+      "abstentions": 33,
+      "errors": 3,
+      "attempts": 120,
+      "metered": 120,
+      "calls_by_size": {
+        "5": 20,
+        "1": 100
+      },
+      "tokens": {
+        "input": 571612,
+        "ordinary": 360,
+        "cached": 165578,
+        "write_30m": 405674,
+        "write_12h": 0,
+        "output": 176434,
+        "reasoning": 150619
+      },
+      "usd": "0.14061803",
+      "mean_call_s": 12.765,
+      "p95_call_s": 20.5528
+    }
   ]
 }

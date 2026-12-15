@@ -91,6 +91,7 @@ async def test_paired_prompts_and_ledger_preserve_diagnostics_without_altering_d
         assert exported["initial_cache_write_tokens"] == "100"
         assert exported["initial_reasoning_tokens"] == "25" and exported["cached_input_tokens"] == "300"
         assert exported["output_tokens"] == "150" and exported["input_tokens"] == "600"
+    assert all(p["model"] == "gpt-6-luna" for p in captures)
     assert [p.pop("reasoning") for p in captures] == [{"effort": "low"}, {"effort": "medium"}]
     assert captures[0] == captures[1]
     assert decisions[0].audit.initial_request_sha256 == decisions[1].audit.initial_request_sha256
