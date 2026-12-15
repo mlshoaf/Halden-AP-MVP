@@ -27,6 +27,10 @@ python examples/submit_job.py ap_history.csv --preview
 
 Expect a server and schema PASS including rejection of an empty batch, then previews of **2 valid** lines and **9,990 valid / 10 invalid** lines. The [upload page](http://127.0.0.1:8000/upload) should show the same history counts. Stop at preview to avoid sending invoices for coding.
 
+Open the [home page](http://127.0.0.1:8000/) and confirm the CSV drop area is visible immediately. Try **Preview sample data**, then **Change file** and drag in a CSV. The API docs link should still open Swagger UI. With no key configured, a valid preview must leave **Run coding** disabled.
+
+For a completed job, open **Recent jobs** and download its CSV. Filter `requires_review` to True. Within those rows, the counts for `decided`, `abstained`, `input_invalid` and `error` should match the four review subtotals. The remaining rows should match **No review needed**.
+
 ## 3. Optional live checks with charges
 
 Only run these with authorized data and an OpenAI key. Standalone commands read their own environment or prompt for a key. A key entered at server startup stays in that process.

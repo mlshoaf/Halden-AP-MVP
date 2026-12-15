@@ -13,46 +13,68 @@
   <symbol id="arrow" viewBox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"/></symbol>
   <symbol id="sheet" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 10h18M3 15h18M10 10v10"/></symbol>
   <symbol id="clock" viewBox="0 0 24 24"><path d="M4 9a9 9 0 1 1 1 9M4 4v6h6m2-3v6l3 2"/></symbol>
+  <symbol id="code" viewBox="0 0 24 24"><path d="m6 7-5 5 5 5m12-10 5 5-5 5M14 4l-4 16"/></symbol>
+  <symbol id="folder" viewBox="0 0 24 24"><path d="M3 18V6q0-2 2-2h5l3 3h6q2 0 2 2v2M3 19l3-8h17l-3 9H3z"/></symbol>
+  <symbol id="shield" viewBox="0 0 24 24"><path d="m12 2 8 3v6q0 7-8 11-8-4-8-11V5zM8 12l3 3 5-6"/></symbol>
 </svg>
-<header><nav>
-  <span class="brand"><svg viewBox="0 0 36 36" width="33" height="33" aria-hidden="true">
-    <rect width="36" height="36" rx="9" fill="#086558"/><path d="M8 8h6v9L8 20zm0 15 20-10v6L8 29zm14-15h6v2l-6 3zm0 17 6-3v6h-6z" fill="#fff"/>
-  </svg>Halden</span>
-  <span class="dept">Accounts payable</span>
-  <a href="/docs" target="_blank" rel="noopener">API docs <svg><use href="#arrow"/></svg></a>
-</nav></header>
+<header>
+  <nav aria-label="Main">
+    <a class="brand" href="/upload" aria-label="Halden invoice coding">
+      <svg viewBox="0 0 36 36" width="36" height="36" aria-hidden="true">
+        <rect width="36" height="36" rx="10" fill="#086558"/>
+        <path d="M8 8h6v9L8 20zm0 15 20-10v6L8 29zm14-15h6v2l-6 3zm0 17 6-3v6h-6z" fill="#fff"/>
+      </svg>Halden
+    </a>
+    <span class="dept">Accounts payable</span>
+    <span id="health" role="status">Connecting</span>
+    <a class="docs" href="/docs" target="_blank" rel="noopener">API docs <svg><use href="#arrow"/></svg></a>
+  </nav>
+</header>
 <main>
-  <div class="intro"><h1>Invoice coding</h1><span class="badge" id="health" role="status">Connecting</span></div>
-  <p class="lede">Upload invoice lines to get account recommendations, policy references and review flags.</p>
+  <div class="intro">
+    <div>
+      <h1>Invoice coding</h1>
+      <p>Get account recommendations, policy references and review flags for each line.</p>
+    </div>
+    <ol class="steps" aria-label="Progress">
+      <li aria-current="step"><b>1</b>Upload</li>
+      <li><b>2</b>Preview</li>
+      <li><b>3</b>Results</li>
+    </ol>
+  </div>
   <div class="layout">
     <div>
-      <article>
-        <div class="steps" aria-label="Workflow">
-          <span aria-current="step"><b>1</b>Upload</span><i></i>
-          <span><b>2</b>Preview</span><i></i>
-          <span><b>3</b>Results</span>
-        </div>
-        <div class="panel" id="upload">
+      <article aria-label="CSV workspace">
+        <div id="upload">
+          <input id="file" type="file" accept=".csv,text/csv" hidden>
           <div id="drop">
-            <svg class="illustration" viewBox="0 0 112 84" fill="none" aria-hidden="true">
-              <g stroke-width="1.6" stroke-linejoin="round" stroke-linecap="round">
-                <rect x="23" y="13" width="47" height="58" rx="6" transform="rotate(-12 46 42)" fill="#d4ece5" stroke="#62a89d"/>
-                <path d="M44 6h27l14 14v45q0 6-6 6H44q-6 0-6-6V12q0-6 6-6Z" fill="white" stroke="#17776b"/>
-                <path d="M71 6v11q0 3 3 3h11" stroke="#17776b" fill="#d4ece5"/>
-                <path d="M47 20h13M47 30h29v24H47zM47 38h29m-29 8h29M58 30v24" stroke="#62a89d"/>
-                <circle cx="83" cy="60" r="16" fill="#086558" stroke="white" stroke-width="3"/>
-                <path d="M83 67V53m-6 6 6-6 6 6" stroke="white" stroke-width="2"/>
+            <svg class="illustration" viewBox="0 0 180 118" fill="none" aria-hidden="true">
+              <g stroke-linejoin="round" stroke-linecap="round">
+                <path d="M20 40h10m-5-5v10m124-12h9m-4.5-4.5v9M30 82h7m-3.5-3.5v7" stroke="#68b1a6" stroke-width="2"/>
+                <rect x="50" y="22" width="62" height="78" rx="8" fill="#b9e2d8" stroke="#62b4a3" transform="rotate(-14 81 61)"/>
+                <g transform="rotate(6 100 58)">
+                  <path d="M75 11h39l19 19v60q0 8-8 8H75q-8 0-8-8V19q0-8 8-8Z" fill="#fff" stroke="#167663" stroke-width="2"/>
+                  <path d="M114 11v13q0 6 6 6h13" stroke="#167663" fill="#d4f0e9" stroke-width="2"/>
+                  <path d="M79 27h20" stroke="#208c74" stroke-width="4"/>
+                  <rect x="79" y="41" width="42" height="38" rx="3" fill="#eff9f6" stroke="#69ae9f" stroke-width="1.6"/>
+                  <path d="M79 51h42m-42 9h42m-42 10h42M94 41v38" stroke="#69ae9f" stroke-width="1.5"/>
+                  <path d="M80 43h40v7H80z" fill="#94d1c2"/>
+                </g>
+                <circle cx="129" cy="85" r="22" stroke="#fcffff" stroke-width="4" fill="#087562"/>
+                <path d="M129 95V75m-8 8 8-8 8 8" stroke="#fff" stroke-width="3"/>
               </g>
             </svg>
-            <h2>Drop your CSV here</h2>
-            <p>Up to 10,000 lines · 16 MiB maximum</p>
-            <input id="file" type="file" accept=".csv,text/csv" hidden>
-            <button id="choose">Choose file</button>
+            <h2>Drag and drop your CSV here</h2>
+            <p id="limits">Up to 10,000 invoice lines &middot; 16 MiB max</p>
+            <button id="choose" aria-describedby="limits"><svg><use href="#folder"/></svg><span>Browse files</span></button>
           </div>
-          <div class="sample">No file handy? <button class="link" id="sample">Preview sample data</button></div>
+          <div class="sample">
+            <button class="link" id="sample"><svg><use href="#sheet"/></svg>Preview sample data</button>
+            <a href="/assets/sample-invoices.csv" download><svg><use href="#download"/></svg>Download sample CSV</a>
+          </div>
         </div>
         <div class="panel" id="preview" hidden>
-          <div class="row"><h2 id="filename"></h2><button class="link reset">Change file</button></div>
+          <div class="row"><h2 id="filename" tabindex="-1"></h2><button class="link reset">Change file</button></div>
           <div class="metrics" id="counts"></div>
           <div id="notice"></div>
           <div class="scroll"><table>
@@ -63,27 +85,50 @@
           <button id="run" disabled>Run coding</button>
         </div>
         <div class="panel" id="result" hidden>
-          <div class="row"><h2 id="status"></h2><button class="link reset">New upload</button></div>
-          <p id="jobid"></p>
-          <div class="row"><strong id="completed"></strong><strong id="percent"></strong></div>
-          <progress max="100" value="0" aria-label="Lines completed"></progress>
-          <div class="metrics" id="stats"></div>
+          <div class="row result-head">
+            <div><h2 id="status" tabindex="-1"></h2><p id="jobid"></p></div>
+            <a class="button" id="export" download hidden><svg><use href="#download"/></svg>Download results CSV</a>
+          </div>
+          <div class="row progress"><strong id="completed"></strong><strong id="percent"></strong></div>
+          <progress max="100" value="0" aria-label="Lines processed"></progress>
+          <div id="summary" hidden>
+            <div class="metrics" id="stats"></div>
+            <section class="breakdown" aria-labelledby="review-title">
+              <h3 id="review-title">Lines needing review</h3>
+              <dl>
+                <div><dt>Flagged decisions <small>Check the suggested treatment and review reasons.</small></dt><dd id="check"></dd></div>
+                <div><dt>Abstained <small>No final account selected. Check the missing information.</small></dt><dd id="abstained"></dd></div>
+                <div><dt>Invalid input <small>Correct the source data before resubmitting.</small></dt><dd id="invalid"></dd></div>
+                <div><dt>Processing errors <small>Check the error code before retrying.</small></dt><dd id="errors"></dd></div>
+              </dl>
+            </section>
+          </div>
           <p id="message" role="status"></p>
-          <button id="control" hidden>Pause</button>
-          <a class="button" id="export" download hidden><svg><use href="#download"/></svg>Download results CSV</a>
+          <div class="row">
+            <button class="link reset">New upload</button>
+            <button id="control" hidden>Pause</button>
+          </div>
         </div>
         <div id="alert" role="alert" hidden></div>
       </article>
-      <p class="footnote">Recommendations only. No entries are posted to the ERP.</p>
+      <p class="footnote"><svg><use href="#shield"/></svg>Preview is free. Coding never posts entries to your ERP.</p>
     </div>
     <aside>
-      <section>
+      <section id="format-help">
         <h2><svg><use href="#sheet"/></svg>CSV format</h2>
-        <p>Use UTF-8 with a header row and one invoice line per row.</p>
-        <a href="/assets/sample-invoices.csv" download><svg><use href="#download"/></svg>Download sample CSV</a>
+        <p>Use a UTF-8 CSV with a header row and one invoice line per row.</p>
         <details><summary>View column requirements</summary>
-          <p>Required</p><code>invoice_id, invoice_date, vendor, description, quantity, unit_price, amount</code>
-          <p>Use YYYY-MM-DD dates and plain numbers. Include both <code>service_start</code> and <code>service_end</code> or neither. We ignore <code>account</code> and <code>policy_ref</code>.</p>
+          <p>Required columns</p>
+          <code>invoice_id, invoice_date, vendor, description, quantity, unit_price, amount</code>
+          <p>Use YYYY-MM-DD dates and plain numbers. Include both <code>service_start</code> and <code>service_end</code> or neither.</p>
+          <p>Historical <code>account</code> and <code>policy_ref</code> columns are ignored.</p>
+        </details>
+      </section>
+      <section id="review-help" hidden>
+        <h2><svg><use href="#shield"/></svg>Reading your results</h2>
+        <p>Even a confident decision can need review. The CSV lists each line once, with all applicable flags in <code>review_reasons</code>.</p>
+        <details><summary>Why is a vendor marked new?</summary>
+          <p>Policy 6.3 requires review when a vendor has no prior posting. This service looks for an earlier invoice date in the available history. Invoices on the same date do not count as prior postings.</p>
         </details>
       </section>
       <section>
@@ -92,6 +137,12 @@
       </section>
     </aside>
   </div>
+  <footer>
+    <h2><svg><use href="#code"/></svg>API shortcuts</h2>
+    <a href="/docs#/Invoice%20coding/code_v2_v2_code_post" target="_blank" rel="noopener"><b>POST</b> /v2/code</a>
+    <a href="/docs#/Bulk%20coding/create_v2_jobs_post" target="_blank" rel="noopener"><b>POST</b> /v2/jobs</a>
+    <a href="/openapi.json" target="_blank" rel="noopener">OpenAPI schema <svg><use href="#arrow"/></svg></a>
+  </footer>
 </main>
 </body>
 </html>

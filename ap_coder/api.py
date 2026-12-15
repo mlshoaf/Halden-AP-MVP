@@ -60,7 +60,7 @@ def create_app(settings: Settings | None = None, interpreter=None):
 
     @app.get("/", include_in_schema=False)
     async def home():
-        return RedirectResponse("/docs")
+        return RedirectResponse("/upload")
 
     @app.get("/health", tags=["Service"], summary="Check startup and local configuration without a model call")
     async def health(request: Request):

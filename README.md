@@ -12,7 +12,7 @@ python run.py
 
 The first start creates `.venv` and installs pinned dependencies over the internet. At the hidden prompt, enter your own OpenAI API key for this session or press **Enter** to explore the API and preview files for free. Restart with a key to enable coding. For unattended use, set `OPENAI_API_KEY` in the environment or a private local `.env`. See [optional settings](.env.example).
 
-Open [CSV upload](http://127.0.0.1:8000/upload) or [interactive API docs](http://127.0.0.1:8000/docs). [Health](http://127.0.0.1:8000/health) checks local configuration. Stop the server with Ctrl+C.
+Open the [invoice coding workspace](http://127.0.0.1:8000/) and drop a CSV into the upload area. Select [API docs](http://127.0.0.1:8000/docs) to send JSON requests. The direct link to [CSV upload](http://127.0.0.1:8000/upload) also works. [Health](http://127.0.0.1:8000/health) checks local configuration. Stop the server with Ctrl+C.
 
 **Data and charges.** Live coding sends invoice data, selected policy text and historical examples to OpenAI. Use authorized data and your own credits. One local server process stores jobs and results in `evaluation/results.sqlite`. Anyone with access to this unauthenticated server can read them. Keep the server on localhost and protect the database, cache, exports and keys.
 
@@ -40,7 +40,11 @@ For [previously posted lines](examples/gold-audit-request.json), **POST /v2/audi
 
 ## Process a month
 
-**Browser.** Preview the [sample CSV](ap_coder/web/sample-invoices.csv) or drop a UTF-8 CSV into the upload page. CSV preview ignores historical `account` and `policy_ref` columns. **Run coding** starts paid processing. Watch progress or reopen the job from **Recent jobs**. **Download results CSV** preserves order, invalid rows and duplicate IDs. Completion includes lines that still need review.
+**Browser.** Preview the [sample CSV](ap_coder/web/sample-invoices.csv) or drop a UTF-8 CSV into the upload page. CSV preview ignores historical `account` and `policy_ref` columns. **Run coding** starts paid processing. Watch progress or reopen the job from **Recent jobs**. **Download results CSV** preserves order, invalid rows and duplicate IDs.
+
+**Reading results.** **No review needed** and **Needs review** add up to the number processed so far. The review breakdown splits flagged lines into decisions to check, abstentions, invalid inputs and processing errors. For example, if 43 decisions need a check and 32 lines abstain, those 75 lines form the review queue. Each line counts once even when it has multiple review reasons.
+
+A new vendor can trigger review for a confident decision under policy 6.3. The prototype looks for a strictly earlier invoice date for the same vendor in the history file. At the start of the available history, even established vendors can look new.
 
 **Programmatic.** Use the same JSON envelope without labels or raw `text/csv`. The [example client](examples/submit_job.py) supports both formats. The first command only validates. The second submits, polls and downloads.
 

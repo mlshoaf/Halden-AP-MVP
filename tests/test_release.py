@@ -63,7 +63,7 @@ def test_quick_start_and_export_against_local_substitute(tmp_path):
     settings = Settings(cache_dir=tmp_path, results_db=tmp_path / "smoke.sqlite")
     stub = OfficeInterpreter()
     with TestClient(create_app(settings, stub)) as client:
-        assert client.get("/").url.path == "/docs"
+        assert client.get("/").url.path == "/upload"
         schema = client.get("/openapi.json").json()
         route = schema["paths"]["/v2/code"]["post"]
         examples = route["requestBody"]["content"]["application/json"]["examples"]

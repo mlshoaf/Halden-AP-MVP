@@ -52,6 +52,8 @@ def report(client, job):
 def test_static_page_and_schema(client):
     html = client.get("/upload").text
     assert "Invoice coding" in html and "<progress" in html
+    assert 'id="drop"' in html and 'href="/docs"' in html
+    assert all(f'id="{name}"' in html for name in ("check", "abstained", "invalid", "errors"))
     for path in ("style.css", "upload.js", "sample-invoices.csv"):
         assert client.get("/assets/" + path).status_code == 200
     schema = client.get("/openapi.json").json()
@@ -59,6 +61,10 @@ def test_static_page_and_schema(client):
     assert set(body) == {"application/json", "text/csv"}
     assert body["application/json"]["schema"]["properties"]["lines"]["maxItems"] == MAX_LINES
     assert "InvoiceLine" in schema["components"]["schemas"]
+    for path in ("/v2/code", "/v2/jobs"):
+        route = schema["paths"][path]["post"]
+        tag = route["tags"][0].replace(" ", "%20")
+        assert f'/docs#/{tag}/{route["operationId"]}' in html
 
 
 def test_keyless_preview_does_not_create_a_job(config):
@@ -205,16 +211,26 @@ def test_full_history_preview_is_free(client):
     assert client.get("/v2/jobs").json() == []
 
 
-def test_error_is_reviewable_without_dropping_other_rows(config):
+def test_review_breakdown_partitions_processed_lines(config):
     class Mixed(OfficeInterpreter):
         async def interpret(self, line, chunks, history):
-            if line.invoice_id == "DEMO-OFFICE":
+            if line.invoice_id == "REFUSED":
                 raise ProviderError("model_refusal", "No response")
-            return await super().interpret(line, chunks, history)
+            interpretation = await super().interpret(line, chunks, history)
+            if line.invoice_id == "UNCLEAR":
+                interpretation.facts.nature = "unknown"
+                interpretation.facts.uncertain = True
+            return interpretation
 
-    with TestClient(create_app(config, Mixed())) as c:
-        job = wait(c, c.post("/v2/jobs", json=EXAMPLE).json())
-        out = report(c, job)
-        assert job["completed"] == 2 and job["errors"] == 1 and job["requires_review"] == 2
-        assert out[0]["status"] == "error" and out[0]["error_code"] == "model_refusal"
-        assert out[1]["status"] == "decided"
+    lines = [*EXAMPLE["lines"], dict(DEMO, invoice_id="UNCLEAR"),
+             dict(DEMO, invoice_id="REFUSED"), {}]
+    with TestClient(create_app(config, Mixed())) as client:
+        job = wait(client, client.post("/v2/jobs", json={"lines": lines}).json())
+        rows = report(client, job)
+        assert [row["status"] for row in rows] == ["decided", "decided", "abstained", "error", "input_invalid"]
+        assert [row["requires_review"] for row in rows] == ["False", "True", "True", "True", "True"]
+        assert rows[3]["error_code"] == "model_refusal"
+        unflagged = job["completed"] - job["requires_review"]
+        flagged_decisions = job["decided"] - unflagged
+        assert unflagged == flagged_decisions == 1
+        assert job["requires_review"] == flagged_decisions + job["abstained"] + job["invalid"] + job["errors"] == 4

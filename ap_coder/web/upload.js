@@ -2,6 +2,7 @@
 
 const el = id => document.getElementById(id);
 const fmt = number => number.toLocaleString();
+const lineCount = n => fmt(n) + (n === 1 ? " line" : " lines");
 const phases = ["upload", "preview", "result"];
 const titles = {queued: "Queued", running: "Coding invoices", pausing: "Pausing", paused: "Paused", complete: "Complete"};
 let configured = false, selected, selectionKey, currentJob, timer, view = 0;
@@ -33,7 +34,9 @@ function show(phase) {
   view++;
   alertUser();
   phases.forEach(id => el(id).hidden = id !== phase);
-  document.querySelectorAll(".steps span").forEach((step, i) => {
+  el("format-help").hidden = phase === "result";
+  el("review-help").hidden = phase !== "result";
+  document.querySelectorAll(".steps li").forEach((step, i) => {
     step.removeAttribute("aria-current");
     if (phases[i] === phase) step.setAttribute("aria-current", "step");
     step.classList.toggle("done", i < phases.indexOf(phase));
@@ -55,6 +58,7 @@ async function health() {
     el("health").classList.toggle("ready", configured);
   } catch {
     configured = false;
+    el("health").classList.remove("ready");
     el("health").textContent = "Server offline";
   }
 }
@@ -63,14 +67,19 @@ async function recent() {
   try {
     const jobs = await api("/v2/jobs");
     el("recent").replaceChildren(...jobs.map(job => {
-      const label = job.format.toUpperCase() + " · " + fmt(job.total) + " lines · " + titles[job.status];
-      const button = node("button", label);
+      const button = node("button", "");
       button.className = "link";
-      button.append(node("small", new Date(job.created_at).toLocaleString() + " · " + job.job_id.slice(0, 8)));
+      const label = node("span", job.format.toUpperCase() + " · " + lineCount(job.total));
+      label.append(node("small", new Date(job.created_at).toLocaleString([], {
+        month: "short", day: "numeric", hour: "numeric", minute: "2-digit"
+      }) + " · " + job.job_id.slice(0, 8)));
+      const status = node("em", job.status === "running" ? job.progress_pct + "%" : titles[job.status]);
+      status.className = job.status;
+      button.append(label, status);
       button.onclick = () => openJob(job.job_id);
       return button;
     }));
-    if (!jobs.length) el("recent").append(node("p", "Your last five jobs will appear here. You can reopen a job to check progress or download results."));
+    if (!jobs.length) el("recent").append(node("p", "Your last five jobs will appear here. Reopen a job to check progress or download results."));
   } catch {
     el("recent").replaceChildren(node("p", "Could not load recent jobs. Refresh to try again."));
   }
@@ -92,7 +101,8 @@ function csvPost(body, headers = {}) {
 async function preview(file) {
   const stamp = ++view;
   alertUser();
-  el("choose").textContent = "Checking file…";
+  const label = el("choose").querySelector("span");
+  label.textContent = "Checking file…";
   try {
     if (!file || !file.name.toLowerCase().endsWith(".csv")) throw Error("Select one CSV file.");
     if (file.size > 16 * 1024 * 1024) throw Error("Split the file into uploads of 16 MiB or less.");
@@ -103,7 +113,7 @@ async function preview(file) {
     el("filename").textContent = file.name;
     metrics("counts", {"Total lines": data.total, "Ready to code": data.valid, "Invalid": data.invalid});
     const notices = [];
-    if (data.ignored_columns.length) notices.push("Ignored columns — " + data.ignored_columns.join(", "));
+    if (data.ignored_columns.length) notices.push("Ignored historical fields — " + data.ignored_columns.join(", "));
     if (data.invalid) notices.push("Invalid lines will appear in the results for review. They skip the model.");
     for (const issue of data.issues) {
       const error = issue.errors[0];
@@ -121,30 +131,39 @@ async function preview(file) {
       "Running sends " + fmt(data.valid) + (data.valid === 1 ? " valid line" : " valid lines") + " and supporting context to OpenAI. Usage charges apply." :
       "Preview is free. To run coding, restart python run.py with your OpenAI API key, then refresh this page.";
     show("preview");
+    el("filename").focus({preventScroll: true});
   } catch (e) {
     if (stamp === view) alertUser(e.message);
   } finally {
-    el("choose").textContent = "Choose file";
+    label.textContent = "Browse files";
     el("file").value = "";
   }
 }
 
 function render(job) {
   currentJob = job;
-  el("status").textContent = titles[job.status];
-  el("jobid").textContent = "Job " + job.job_id;
+  el("status").textContent = job.status === "complete" ? "Processing complete" : titles[job.status];
+  el("jobid").textContent = job.format.toUpperCase() + " · Job " + job.job_id.slice(0, 8);
+  el("jobid").title = job.job_id;
   el("percent").textContent = job.progress_pct + "%";
-  el("completed").textContent = fmt(job.completed) + " of " + fmt(job.total) + " lines processed";
+  el("completed").textContent = fmt(job.completed) + " of " + lineCount(job.total) + " processed";
   document.querySelector("progress").value = 100 * job.completed / job.total;
-  metrics("stats", {"For review": job.requires_review, "Abstained": job.abstained,
-                    "Invalid": job.invalid, "Errors": job.errors});
+
+  // Every abstention, invalid row and error requires review. Count each line once.
+  const unflagged = job.completed - job.requires_review;
+  const toCheck = job.decided - unflagged;
+  metrics("stats", {"No review needed": unflagged, "Needs review": job.requires_review});
+  el("check").textContent = fmt(toCheck);
+  for (const key of ["abstained", "invalid", "errors"]) el(key).textContent = fmt(job[key]);
+  el("review-title").textContent = "Review breakdown · " + lineCount(job.requires_review);
+  el("summary").hidden = job.completed === 0;
   const complete = job.status === "complete", paused = job.status === "paused";
   const info = {
     queued: "Waiting for the local worker. You can leave this page while the server runs.",
     running: "You can close this tab. Keep the server running to continue processing.",
     pausing: "Finishing calls already in progress.",
     paused: "Completed lines are saved. Resuming sends pending lines to OpenAI and may incur charges.",
-    complete: "The CSV includes all lines in input order. The review count includes abstentions, invalid inputs and errors."
+    complete: job.requires_review ? "Filter the CSV by requires_review = True to see the review queue." : "No lines were flagged for review."
   };
   el("message").textContent = [job.message, info[job.status]].filter(Boolean).join(" ");
   el("control").hidden = complete;
@@ -178,8 +197,9 @@ async function openJob(id, job) {
   show("result");
   history.replaceState(null, "", "/upload?job=" + encodeURIComponent(id));
   currentJob = undefined;
-  el("control").hidden = el("export").hidden = true;
+  el("summary").hidden = el("control").hidden = el("export").hidden = true;
   el("status").textContent = "Loading job…";
+  el("status").focus({preventScroll: true});
   for (const key of ["completed", "jobid", "percent", "stats", "message"]) el(key).replaceChildren();
   document.querySelector("progress").value = 0;
   if (job) render(job);
@@ -222,12 +242,18 @@ el("control").onclick = async () => {
   }
 };
 
-el("drop").onclick = event => {
-  if (event.target !== el("file")) el("file").click();
+el("drop").onclick = () => el("file").click();
+el("file").onchange = event => {
+  if (event.target.files.length) preview(event.target.files[0]);
 };
-el("file").onchange = event => preview(event.target.files[0]);
-el("drop").ondragover = event => { event.preventDefault(); el("drop").classList.add("hover"); };
-el("drop").ondragleave = () => el("drop").classList.remove("hover");
+el("drop").ondragover = event => {
+  event.preventDefault();
+  event.dataTransfer.dropEffect = "copy";
+  el("drop").classList.add("hover");
+};
+el("drop").ondragleave = event => {
+  if (!el("drop").contains(event.relatedTarget)) el("drop").classList.remove("hover");
+};
 el("drop").ondrop = event => {
   event.preventDefault();
   el("drop").classList.remove("hover");
