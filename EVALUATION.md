@@ -1,45 +1,50 @@
-# How much should AP trust the recommendations?
+# System as tested
 
-**Use the service for a supervised pilot.** It handles the policy cases below, including overlapping mandatory reviews. Before allowing any automatic posting, have AP adjudicate a fresh sample that includes unflagged lines. Three of 100 earlier Terra low results differed from the human posting without triggering review. A disagreement can reflect a classifier error or a clerk error.
+On 100 October lines, the default Terra low bulk run returned **79 decisions**. Of those, 75 matched the posted account and four differed. All four disagreements were among the 73 lines that would bypass review. AP should sample unflagged lines and resolve discrepancies before allowing automatic posting.
 
-## Packaged version
+## Evidence and limits
 
-The [recorded measurements](specs/release-evaluation.json) cover the single-pass `selective-1` pipeline with policy 7 before the launcher and response cleanup. The figures below are the original results. The current release retains that interpretation and rule logic. [Reproduction steps](TESTING.md) separate offline and paid runs.
+- **Policy checks.** All 50 [authored cases](evaluation/cases.py) passed with supplied facts, including five expected abstentions. The [recorded live check](specs/release-evaluation.json) passed the ten designated boundary cases, including nine flags and one abstention. These development cases check account, status, review flag, reasons and required citations.
+- **Historical comparison.** We shuffled October 2026 with seed 7 and took the same 100 lines in the same order for each trial. The model never receives the target account or policy reference. Retrieved examples predate October. Vendor checks use earlier invoice dates and exclude the invoice itself.
+- **Interpretation.** Historical accounts are human postings and can be wrong. There are no historical review decisions to score. The sample was reused for tuning, so these results do not estimate performance on unseen November data.
 
-| Check | Measured result | What it establishes |
-| --- | --- | --- |
-| Rules with supplied facts | 50/50 passed, 5 expected abstentions and no errors | Python applies the expected accounting treatment when the facts are known. |
-| Live Terra low on the 10 boundary cases within those 50 | 10/10 passed, 1 abstention and no errors | Retrieval, interpretation and rules worked together for these specific cases. |
-| Retrieval on 100 earlier development invoices | All historically cited sections were present for 100/100 lines. Mean 10.05 excerpts, range 5 to 15. | The selected context covered these clerk citations. This check made no provider calls and did not score decisions. |
+## Side by side model comparison
 
-The [policy fixtures](evaluation/cases.py) were authored with AI assistance. A full pass requires matching the account (including null), decision status, review flag and review reasons, and including required policy sections. Additional citations are permitted. The live set is deliberately difficult. Nine lines require review. Its review rate cannot be used for staffing. The tests do not establish accuracy on unseen November invoices.
+Every row covers 100 lines with five per call and six concurrent calls. Match, difference, abstention and error counts sum to 100. Flags include abstentions and errors. Reference coverage counts lines citing all historical sections, allowing extra citations and including abstentions.
 
-**Examples from the live check**
+| Model | Match | Different | Abstain | Error | Flagged | Refs covered | Calls | Seconds | Model USD |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| Terra low | 75 | 4 | 21 | 0 | 27 | 84 | 20 | 54.44 | 0.2531 |
+| Terra high | 66 | 4 | 30 | 0 | 35 | 78 | 40 | 243.93 | 0.4680 |
+| Luna low | 76 | 2 | 22 | 0 | 28 | 85 | 22 | 33.87 | 0.0301 |
+| Luna high | 64 | 2 | 33 | 1 | 39 | 83 | 120 | 218.35 | 0.1400 |
 
-- A gift card received a decided null account and a no-account review under 1.4 and 6.5. An improvement credit without the original treatment instead produced an abstention under 3.4.
-- A prepaid purchase triggered all four relevant controls for the amount, new vendor, prepaid treatment and vendor instruction. The correct account alone would have been inadequate.
-- A customs charge after memo A.2 received 5300 with no review. A large routine repair received 6200 and an over-limit flag.
+[Recorded model runs and rates](specs/experiment-summary.json) include recovery calls. Terra low used a 45-second timeout. The other completed runs used 120 seconds after an initial Terra high attempt timed out. The table excludes that incomplete attempt. Four Terra high and all 20 Luna high batches reached the output limit, triggering individual recovery. Luna high still could not ground the result for INV-09398.
 
-The ten calls consumed 44,035 input and 1,526 output tokens. Median line time was 2.65 seconds and the 95th percentile was 3.91 seconds in a serial run. See the [deployment estimate](DEPLOY.md) for the cost assumptions.
+**Default.** Terra low carried forward from the batching study. It had the fewest reviews here. Luna low cost less, ran faster and had two fewer unflagged disagreements. All four models had at least two disagreements that bypassed review. The differences warrant testing on a separate AP-adjudicated sample.
 
-## Earlier model selection
+### Lines to take to AP
 
-The [four-run comparison](specs/experiment-summary.json) used the previous `diagnostics-1` prompt and broader policy context. All four runs used the same 100 October 2026 invoices, seed 7. Request fingerprints were compared across models and reasoning settings. The service withheld the target columns and restricted historical examples to dates before October 1. The benchmark compared predictions to human postings. Those postings can be wrong, and no review labels are supplied.
+| Invoice | Description | Posted | Terra low | What to check |
+| --- | --- | ---: | ---: | --- |
+| INV-09473 | Root cause analysis workshop | 6400 | 6900 | Was the deliverable training or a consulting engagement? |
+| INV-09585 | Autodesk Fusion 360 SaaS | 6800 | 6300 | Apply the subscription guidance in 2.6 and confirm the service term. |
+| INV-09784 | Summer hiring campaign copywriting | 6700 | 6900 | Determine whether recruitment or campaign services drove the purchase. |
+| INV-09879 | Overtime policy compliance check | 6900 | 6400 | Clarify what the vendor delivered to HR. |
 
-| Per 100 lines | Account matches | Other GL | Abstained | Evidence errors | Flagged | All clerk refs included | Exact ref set |
-| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
-| Terra low | 81 | 3 | 16 | 0 | 21 | 88 | 28 |
-| Terra medium | 75 | 3 | 22 | 0 | 27 | 87 | 24 |
-| Luna low | 72 | 2 | 12 | 14 | 32 | 78 | 29 |
-| Luna medium | 60 | 2 | 19 | 19 | 41 | 71 | 20 |
+## Batch size, concurrency and caching
 
-The first four columns of outcomes partition the 100 lines. Review flags and citation measures overlap them. Terra low agreed on 81 of 84 assigned accounts (96.4%) and 81 of all 100 attempts. Its extra citations sometimes reflect controls beyond the clerk's recorded section. Both reference measures matter because unnecessarily broad citations can hide poor reasoning.
+The earlier [six Terra low trials](specs/throughput-summary.json) used the same lines. A waited for a group to finish. B–F refilled slots as calls finished. These trials varied scheduling and batch size. Cache reuse was observed, so differences in cost cannot be attributed to batching alone.
 
-**Where errors can hide**
+| Trial | Lines per call | Concurrent calls | Seconds | Match | Flagged | Unflagged differences | Cache read % | Model USD |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| A | 1 | 3 | 208.66 | 70 | 33 | 3 | 35.27 | 0.4412 |
+| B | 1 | 8 | 63.12 | 68 | 35 | 3 | 99.93 | 0.1227 |
+| C | 5 | 3 | 108.12 | 72 | 32 | 2 | 17.02 | 0.2577 |
+| D | 10 | 3 | 94.93 | 74 | 28 | 4 | 14.28 | 0.2037 |
+| E | 20 | 3 | 91.06 | 75 | 28 | 4 | 9.78 | 0.1712 |
+| F | 5 | 6 | 57.68 | 72 | 31 | 3 | 99.96 | 0.0936 |
 
-- INV-09585 was posted to 6800 under 2.12. Both Terra settings chose 6300 under 2.6 because the line explicitly described SaaS. AP should resolve the discrepancy before counting it as an error.
-- Luna low matched 6400 on INV-09630 but its rationale treated the amount as sufficient to resolve service timing. The $18,462.21 charge exceeded the $12,000 exception and had no service dates. A matching account can conceal unsupported reasoning.
-- Luna's 33 rejected responses across both settings failed the required invoice-quote check. Such failures consume tokens, require review and give the caller no recommendation. A second model on these failures is a possible experiment. The packaged API uses one model.
-- In the full CSV, 10 of 10,000 posted rows fail the amount check. Keep them visible as input exceptions. The application does not silently change their amounts.
+Five lines had the fewest unflagged differences among C–E. F kept five and increased concurrency to six, achieving the shortest time in this study. The later Terra low run above used F again. Its cache read share dropped to 19.02% and its match count moved from 72 to 75. Each row describes one run.
 
-The historical comparison guided model choice. These invoices were reused during development and the packaged retrieval strategy has changed. The four-run figures should not be presented as release accuracy. For the next evaluation, freeze the version and have AP independently label accounts, citations, review reasons and expected abstentions. Report incorrect unflagged treatments, review precision and recall, answer coverage, rationale defects and latency by vendor and policy exception.
+See [reproduction instructions](TESTING.md) and [scaled analysis](DEPLOY.md) for the cost assumptions and review workload.

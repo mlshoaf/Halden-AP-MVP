@@ -72,7 +72,7 @@ class JobQueue:
         self.store, self.service, self.configured = store, service, configured
         self.settings = service.settings
         # Reserve one model slot for synchronous requests when possible.
-        self.slots = min(self.settings.max_batch, max(1, self.settings.concurrency - 1))
+        self.slots = self.settings.bulk_slots
         self.lock = asyncio.Lock()
         self.waiting = asyncio.Queue()
         self.store.recover()

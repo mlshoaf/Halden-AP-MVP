@@ -16,7 +16,8 @@ from .catalog import ROOT, load_catalog
 from .config import Settings
 from .models import ACCOUNTS, InvoiceLine
 from .results import ResultsStore
-from .review import ReviewService, RUBRIC_VERSION, PIPELINE_VERSION
+from .review import ReviewService
+from .contract import RUBRIC_VERSION, PIPELINE_VERSION
 
 DEFAULT_DB = ROOT / "evaluation/results.sqlite"
 

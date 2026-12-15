@@ -10,6 +10,19 @@ from dotenv import load_dotenv
 ROOT = Path(__file__).resolve().parent.parent
 
 
+def interactive_input():
+    if not sys.stdin or not sys.stdin.isatty():
+        return False
+    if os.name != "nt":
+        return True
+    # Windows reports isatty() for NUL too. Only a console can take a hidden key.
+    import ctypes
+    import msvcrt
+
+    handle = ctypes.c_void_p(msvcrt.get_osfhandle(sys.stdin.fileno()))
+    return bool(ctypes.windll.kernel32.GetConsoleMode(handle, ctypes.byref(ctypes.c_ulong())))
+
+
 @dataclass(frozen=True)
 class Settings:
     data_dir: Path = ROOT
@@ -23,6 +36,11 @@ class Settings:
     model_batch_size: int = 5
     results_db: Path = ROOT / "evaluation/results.sqlite"
 
+    @property
+    def bulk_slots(self):
+        """Keep one slot for interactive work when concurrency allows it."""
+        return min(self.max_batch, max(1, self.concurrency - 1))
+
     @classmethod
     def from_env(cls):
         load_dotenv(ROOT / ".env", override=False)
@@ -30,12 +48,12 @@ class Settings:
             data_dir=Path(os.getenv("AP_DATA_DIR", str(ROOT))),
             cache_dir=Path(os.getenv("AP_CACHE_DIR", str(ROOT / ".cache"))),
             api_key=os.getenv("OPENAI_API_KEY", "").strip(),
-            model=os.getenv("OPENAI_MODEL", "gpt-6.1-terra"),
-            reasoning_effort=os.getenv("OPENAI_REASONING_EFFORT", "low"),
-            timeout=max(1, min(120, float(os.getenv("MODEL_TIMEOUT_SECONDS", "45")))),
-            concurrency=max(1, min(16, int(os.getenv("MODEL_CONCURRENCY", "7")))),
-            model_batch_size=max(1, min(20, int(os.getenv("MODEL_BATCH_SIZE", "5")))),
-            max_batch=max(1, min(100, int(os.getenv("MAX_BATCH_SIZE", "100")))),
+            model=os.getenv("OPENAI_MODEL", cls.model),
+            reasoning_effort=os.getenv("OPENAI_REASONING_EFFORT", cls.reasoning_effort),
+            timeout=max(1, min(120, float(os.getenv("MODEL_TIMEOUT_SECONDS", cls.timeout)))),
+            concurrency=max(1, min(16, int(os.getenv("MODEL_CONCURRENCY", cls.concurrency)))),
+            model_batch_size=max(1, min(20, int(os.getenv("MODEL_BATCH_SIZE", cls.model_batch_size)))),
+            max_batch=max(1, min(100, int(os.getenv("MAX_BATCH_SIZE", cls.max_batch)))),
             results_db=Path(os.getenv("AP_RESULTS_DB", str(ROOT / "evaluation/results.sqlite"))),
         )
 
@@ -43,7 +61,7 @@ class Settings:
     def for_cli(cls, *, allow_skip=False):
         """Only interactive commands that need credentials may prompt."""
         settings = cls.from_env()
-        if settings.api_key or not sys.stdin or not sys.stdin.isatty():
+        if settings.api_key or not interactive_input():
             return settings
         print("Halden AP setup", file=sys.stderr, flush=True)
         print("Paste your OpenAI API key and press Enter. Input is hidden and stays in memory for this run.", file=sys.stderr, flush=True)

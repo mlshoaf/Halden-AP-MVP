@@ -1,7 +1,7 @@
 """Structured policy evidence for confidence assignment, not model self-scores."""
 from dataclasses import dataclass, field
 
-from .phase1_contract import Candidate, InformationGap
+from .models import Candidate, InformationGap
 
 
 @dataclass

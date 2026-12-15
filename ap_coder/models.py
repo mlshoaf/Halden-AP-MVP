@@ -1,7 +1,7 @@
 """Public contract and the deliberately narrow model-to-rules contract."""
 from datetime import date
 from decimal import Decimal, ROUND_HALF_UP
-from typing import Literal
+from typing import Annotated, Literal
 
 from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
 
@@ -79,20 +79,16 @@ class Facts(StrictModel):
     purchase_summary: str
 
 
-class Usage(StrictModel):
-    input_tokens: int = 0
-    output_tokens: int = 0
-    cached_input_tokens: int = 0
+class TokenUsage(StrictModel):
+    input_tokens: int = Field(default=0, ge=0, strict=True)
+    output_tokens: int = Field(default=0, ge=0, strict=True)
+    cached_input_tokens: int = Field(default=0, ge=0, strict=True)
 
-
-class Evidence(StrictModel):
-    policy_version: str
-    policy_sha256: str
-    retrieved_policy_refs: list[str]
-    history_invoice_ids: list[str]
-    model: str
-    input_quotes: list[str]
-    usage: Usage
+    @model_validator(mode="after")
+    def coherent_usage(self):
+        if self.cached_input_tokens > self.input_tokens:
+            raise ValueError("Cached tokens cannot exceed input tokens")
+        return self
 
 
 class Decision(StrictModel):
@@ -105,13 +101,20 @@ class Decision(StrictModel):
     explanation: str
     policy_refs: list[str]
     missing_information: list[str]
-    evidence: Evidence
 
 
-class LineError(StrictModel):
-    input_index: int
-    invoice_id: str
-    status: Literal["error"] = "error"
-    error_code: str
-    message: str
-    retryable: bool
+Account = Literal["1400", "1500", "5100", "5200", "5300", "6100", "6200", "6300", "6400", "6500", "6600", "6650", "6700", "6800", "6900"]
+Text = Annotated[str, Field(min_length=1, max_length=1000)]
+PolicyRef = Annotated[str, Field(pattern=r"^(?:[1-6]\.[0-9]+|A\.[12])$")]
+
+
+class InformationGap(StrictModel):
+    field: Text
+    affects: Literal["account", "review_control"]
+    question: Text
+
+
+class Candidate(StrictModel):
+    account: Account
+    basis: Text
+    policy_refs: list[PolicyRef] = Field(min_length=1)

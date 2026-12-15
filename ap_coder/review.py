@@ -1,34 +1,21 @@
-"""Model-first invoice coding with five evidence levels and the same policy controls."""
+"""Retrieve policy evidence, interpret a line and apply the accounting controls."""
 import asyncio
 from datetime import date
 import hashlib
 import time
-from typing import Annotated, Literal
 
-from pydantic import Field, ValidationError, model_validator
+from pydantic import ValidationError
 
-from .confidence import assess_facts
-from .models import InvoiceLine, StrictModel
-from .materiality import MATERIALITY_VERSION, MaterialityFinding, ReviewFacts, assess_materiality
-from .phase1_contract import (
-    Account, Candidate, DecisionEvidence, InformationGap, PolicyRef, ProposedDecision,
-    ProposedError, ProposedResponse, ReviewReason, Text, TokenUsage, validate_exchange,
-)
-from .provider import OpenAIInterpreter, ProviderError, SYSTEM
 from .catalog import load_catalog
+from .confidence import assess_facts
 from .config import Settings
+from .contract import DecisionEvidence, DiagnosticFacts, PipelineAudit, ReviewDecision, ReviewError
+from .materiality import assess_materiality
+from .models import InvoiceLine
+from .provider import OpenAIInterpreter, ProviderError, SYSTEM
 from .retrieval import HistoryStore, PolicyStore
 
 SUPPORTED_POLICY_SHA256 = "08370f131234fb1ca99b35b6257e35373067aba5f1a5fbbeb1bc9af199a66771"
-RUBRIC_VERSION = "five-level-1"
-PIPELINE_VERSION = "selective-1"
-LABELS = {5: "directly_supported", 4: "supported_interpretation", 3: "conditional", 2: "competing_treatments", 1: "insufficient_evidence"}
-
-
-class DiagnosticFacts(ReviewFacts):
-    """The model assesses purchase substance. The rules assign the account separately."""
-    model_rationale: str = Field(min_length=1, max_length=500)
-    model_confidence: int = Field(ge=1, le=5, strict=True)
 
 
 class ReviewInterpreter(OpenAIInterpreter):
@@ -73,99 +60,6 @@ An item can be clearly identified while its accounting treatment is unresolved.
 """
 
 
-class FiveConfidence(StrictModel):
-    level: int = Field(ge=1, le=5, strict=True)
-    label: Literal["directly_supported", "supported_interpretation", "conditional", "competing_treatments", "insufficient_evidence"]
-    basis: list[Text] = Field(min_length=1, max_length=8)
-
-    @model_validator(mode="after")
-    def label_matches(self):
-        if self.label != LABELS[self.level]:
-            raise ValueError("Confidence label differs from level")
-        return self
-
-
-class PipelineAudit(StrictModel):
-    pipeline_version: Literal["verified-materiality-1", "policy-coverage-2", "diagnostics-1", "selective-1"] = PIPELINE_VERSION
-    materiality_version: Literal["materiality-1", "materiality-2"] = MATERIALITY_VERSION
-    input_sha256: str = Field(pattern=r"^[a-f0-9]{64}$")
-    initial_facts: DiagnosticFacts | ReviewFacts | None = None
-    initial_request_sha256: str | None = Field(default=None, pattern=r"^[a-f0-9]{64}$")
-    initial_reasoning_tokens: int | None = Field(default=None, ge=0)
-    initial_cache_write_tokens: int | None = Field(default=None, ge=0)
-    initial_cache_write_12h_tokens: int | None = Field(default=None, ge=0)
-    initial_service_tier: str | None = None
-    initial_policy_refs: list[PolicyRef] = Field(default_factory=list)
-    initial_elapsed_ms: float = Field(default=0, ge=0)
-
-
-class ReviewDecision(StrictModel):
-    input_index: int = Field(ge=0, strict=True)
-    invoice_id: Text
-    status: Literal["decided", "abstained"]
-    account: Account | None
-    candidate_accounts: list[Candidate] = Field(max_length=3)
-    confidence: FiveConfidence
-    decision_source: Literal["rules", "model_assisted"]
-    requires_review: bool = Field(strict=True)
-    review_reasons: list[ReviewReason]
-    explanation: Text
-    policy_refs: list[PolicyRef] = Field(min_length=1)
-    matched_rule_ids: list[str] = Field(min_length=1)
-    missing_information: list[InformationGap]
-    evidence: DecisionEvidence
-    materiality_checks: list[MaterialityFinding] = Field(default_factory=list)
-    audit: PipelineAudit | None = None
-
-    def categorical(self):
-        data = self.model_dump(exclude={"materiality_checks", "audit"})
-        category = "high" if self.confidence.level >= 4 else "tentative" if self.confidence.level >= 2 else "unresolved"
-        data["confidence"] = {"level": category, "basis": self.confidence.basis}
-        return ProposedDecision.model_validate(data)
-
-    @model_validator(mode="after")
-    def coherent_decision(self):
-        self.categorical()
-        if self.confidence.level == 3 and len(self.candidate_accounts) != 1:
-            raise ValueError("Level 3 requires exactly one conditional candidate")
-        if self.confidence.level == 2 and not 2 <= len(self.candidate_accounts) <= 3:
-            raise ValueError("Level 2 requires two or three competing candidates")
-        return self
-
-
-class ReviewError(ProposedError):
-    audit: PipelineAudit | None = None
-
-
-class ReviewResponse(StrictModel):
-    contract_version: Literal["0.5"] = "0.5"
-    rubric_version: Literal["five-level-1"] = RUBRIC_VERSION
-    ruleset_version: str
-    request_id: Text
-    results: list[Annotated[ReviewDecision | ReviewError, Field(discriminator="status")]] = Field(min_length=1, max_length=100)
-
-    @model_validator(mode="after")
-    def ordered(self):
-        if [r.input_index for r in self.results] != list(range(len(self.results))):
-            raise ValueError("Results must preserve input positions")
-        return self
-
-
-def five_level(result: ProposedDecision, support_kind="interpreted") -> ReviewDecision:
-    if result.confidence.level == "high":
-        uses_proxy = any("proxy" in basis.casefold() for basis in result.confidence.basis)
-        level = 5 if support_kind == "direct" and not uses_proxy else 4
-    elif result.confidence.level == "tentative":
-        level = 3 if len(result.candidate_accounts) == 1 else 2
-    else:
-        level = 1
-    payload = result.model_dump()
-    payload["confidence"] = {"level": level, "label": LABELS[level], "basis": result.confidence.basis}
-    if level == 5:
-        payload["confidence"]["basis"].append("The interpreter reports direct textual support; this is an evidence category, not independently verified accuracy.")
-    return ReviewDecision.model_validate(payload)
-
-
 class ReviewService:
     def __init__(self, settings: Settings, interpreter=None, history_before: date | None = None):
         self.settings = settings
@@ -207,11 +101,12 @@ class ReviewService:
             policy_version=self.policy.version, policy_sha256=self.policy.sha256,
             vendor_status="known_from_snapshot" if known_vendor else "no_prior_in_snapshot",
             input_quotes=[q for q in bounded if q][:8], history_invoice_ids=examples,
-            model=interpretation.model, usage=TokenUsage(**interpretation.usage.model_dump()),
+            model=interpretation.model, usage=interpretation.usage,
         )
         materiality = assess_materiality(line, facts, self.catalog)
         decision = assess_facts(line, materiality.facts, known_vendor, catalog=self.catalog,
-                                index=index, model_evidence=evidence, typed_gaps=materiality.delegated)
+                                index=index, model_evidence=evidence, typed_gaps=materiality.delegated,
+                                support_kind=facts.support_kind)
         payload = decision.model_dump()
         clear = [finding for finding in materiality.findings if finding.outcome in {"not_material", "resolved"}]
         for finding in clear:
@@ -221,12 +116,11 @@ class ReviewService:
         if clear:
             notes = " ".join(dict.fromkeys(f.explanation for f in clear))
             payload["explanation"] = (payload["explanation"][:500] + " " + notes[:499])[:1000]
-        decision = ProposedDecision.model_validate(payload)
-        for ref in decision.policy_refs:
+        for ref in payload["policy_refs"]:
             if ref not in self.policy.chunks or not self.policy.applicable(ref, line.invoice_date):
                 raise ProviderError("policy_evidence_error", "Decision references unavailable policy")
-        result = five_level(decision, facts.support_kind)
-        return ReviewDecision.model_validate({**result.model_dump(), "materiality_checks": materiality.findings})
+        payload["materiality_checks"] = materiality.findings
+        return ReviewDecision.model_validate(payload)
 
     @staticmethod
     def _error(line, index, exc, audit):
@@ -236,10 +130,11 @@ class ReviewService:
             code, message, retryable = "line_timeout", "Line processing deadline exceeded", True
         else:
             code, message, retryable = "invalid_model_output", "Interpretation could not form a valid decision", False
-        error = ProposedError(input_index=index, invoice_id=line.invoice_id, status="error",
-                              requires_review=True, review_reasons=["processing_error"],
-                              error_code=code, message=message, retryable=retryable)
-        return ReviewError(**error.model_dump(), audit=audit)
+        return ReviewError(
+            audit=audit, input_index=index, invoice_id=line.invoice_id, status="error",
+            requires_review=True, review_reasons=["processing_error"],
+            error_code=code, message=message, retryable=retryable,
+        )
 
     def apply_interpretation(self, line, index, interpretation, chunks, examples, audit):
         audit.initial_facts = interpretation.facts
@@ -249,7 +144,8 @@ class ReviewService:
         audit.initial_cache_write_12h_tokens = interpretation.cache_write_12h_tokens
         audit.initial_service_tier = interpretation.service_tier
         result = self._decision(line, index, interpretation, chunks, [r["invoice_id"] for r in examples])
-        return ReviewDecision(**result.model_dump(exclude={"audit"}), audit=audit)
+        result.audit = audit
+        return result
 
     async def code_line(self, line, index=0):
         audit = PipelineAudit(input_sha256=hashlib.sha256(line.model_dump_json().encode()).hexdigest())
@@ -266,12 +162,3 @@ class ReviewService:
                 return self._error(line, index, exc, audit)
             finally:
                 audit.initial_elapsed_ms = round((time.perf_counter() - started) * 1000, 3)
-
-
-def validate_review_response(request, response: ReviewResponse, catalog):
-    categorical = ProposedResponse(
-        contract_version="0.2", ruleset_version=response.ruleset_version, request_id=response.request_id,
-        results=[r.categorical() if isinstance(r, ReviewDecision) else ProposedError.model_validate(r.model_dump(exclude={"audit"})) for r in response.results],
-    )
-    validate_exchange(request, categorical, catalog)
-    return response

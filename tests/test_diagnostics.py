@@ -14,7 +14,8 @@ from ap_coder.config import Settings
 from ap_coder.gold import invoice_from_record, record_from_row
 from ap_coder.materiality import ReviewFacts
 from ap_coder.results import ResultsStore
-from ap_coder.review import DiagnosticFacts, ReviewDecision, ReviewInterpreter, ReviewService
+from ap_coder.contract import DiagnosticFacts, ReviewDecision
+from ap_coder.review import ReviewInterpreter, ReviewService
 
 
 def sample():

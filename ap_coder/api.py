@@ -12,7 +12,8 @@ from .models import CodeRequest, InvoiceLine, StrictModel
 from .gold import metadata, record_from_row
 from .bulk import download, install_bulk
 from .jobs import JobQueue, JobStore
-from .review import ReviewService, ReviewResponse, validate_review_response
+from .review import ReviewService
+from .contract import ReviewResponse, validate_review_response
 
 
 class AuditLine(InvoiceLine):
@@ -83,8 +84,7 @@ def create_app(settings: Settings | None = None, interpreter=None):
             response = ReviewResponse(ruleset_version=service.catalog.ruleset_version, request_id=run_id,
                                       results=await service.code(lines))
             validate_review_response(CodeRequest(lines=lines), response, service.catalog)
-            for i, result in enumerate(response.results):
-                store.save_result(run_id, i, result)
+            store.save_many(run_id, enumerate(response.results))
             store.finish(run_id)
             return response
         except Exception:

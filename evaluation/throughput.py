@@ -16,7 +16,7 @@ from ap_coder.dispatch import dispatch
 from ap_coder.gold import metadata, read_gold
 from ap_coder.results import ResultsStore
 from ap_coder.review import ReviewService
-from evaluation.throughput_report import compare
+from evaluation.throughput_report import LUNA, RATES, TERRA, compare
 
 SAMPLE_SHA = "19c52976a56ad7d837105173c4dc82fb3d12420940543b8df0166a0abd0d4b85"
 CUTOFF = date(2026, 10, 1)
@@ -34,8 +34,9 @@ def sample():
 
 
 ARMS = {"A": (1, 3), "B": (1, 8), "C": (5, 3), "D": (10, 3), "E": (20, 3)}
-TERRA = json.loads((ROOT / "specs/experiment-summary.json").read_text())["terra"]
-RATES = {k: Decimal(v) for k, v in TERRA["rates_usd_per_million"].items()}
+# Model, reasoning effort and per-call timeout for the four F comparisons.
+MODELS = {"TL": (TERRA, "low", 45), "TH": (TERRA, "high", 120),
+          "LL": (LUNA, "low", 120), "LH": (LUNA, "high", 120)}
 
 
 def pick_batch(reports):
@@ -61,13 +62,14 @@ def metering(usage):
 
 class Meter:
     """Count responses once at the HTTP boundary, even when validation fails."""
-    def __init__(self, path):
+    def __init__(self, path, model=TERRA, effort="low"):
+        self.model, self.effort = model, effort
         self.path = path
         self.calls = []
 
     async def sending(self, request):
         body = json.loads(request.content)
-        if body["model"] != TERRA["model"] or body["reasoning"]["effort"] != "low":
+        if body["model"] != self.model or body["reasoning"]["effort"] != self.effort:
             raise ValueError("Unexpected runtime settings")
         context = json.loads(body["input"][1]["content"])
         event = {"lines": len(context.get("items", [None])), "started": time.perf_counter(),
@@ -95,7 +97,7 @@ class Meter:
             totals.update(e.get("tokens", {}))
         if any(x < 0 for x in totals.values()):
             raise ValueError("Provider token breakdown is inconsistent")
-        cost = sum(RATES[k]*totals[k] for k in RATES) / 1_000_000
+        cost = sum(rate * totals[k] for k, rate in RATES[self.model].items()) / 1_000_000
         times = sorted(c["seconds"] for c in self.calls if "seconds" in c)
         return dict(attempts=len(self.calls), metered=sum(bool(e.get("metered")) for e in self.calls),
                     calls_by_size=dict(Counter(e["lines"] for e in self.calls)), tokens=dict(totals),
@@ -108,15 +110,16 @@ class Meter:
 async def trial(arm, size, slots, rows, folder, key):
     out = folder / arm
     out.mkdir()
-    settings = Settings(api_key=key, model=TERRA["model"], reasoning_effort="low", concurrency=slots+1,
+    model, effort, timeout = MODELS.get(arm, MODELS["TL"])
+    settings = Settings(api_key=key, model=model, reasoning_effort=effort, timeout=timeout, concurrency=slots+1,
                         model_batch_size=size, results_db=folder / "runs.sqlite", cache_dir=folder / "cache")
     store = ResultsStore(settings.results_db)
     scope = dict(arm=arm, sample_sha256=SAMPLE_SHA, reference_history_before=CUTOFF.isoformat(),
                  model_batch_size=size, workers=slots, scheduling="waves" if arm == "A" else "rolling")
-    run_id = store.create_run(rows, metadata(ROOT / "ap_history.csv", scope, settings.model, "low"),
+    run_id = store.create_run(rows, metadata(ROOT / "ap_history.csv", scope, model, effort),
                               kind="throughput", status="running")
     engine = ReviewService(settings, history_before=CUTOFF)
-    meter = Meter(out / "requests.jsonl")
+    meter = Meter(out / "requests.jsonl", model, effort)
     engine.interpreter.client.event_hooks = {"request": [meter.sending], "response": [meter.received]}
     indexed = [dict(row, input_index=i) for i, row in enumerate(rows)]
     completed = 0
@@ -147,7 +150,7 @@ async def trial(arm, size, slots, rows, folder, key):
     assert [r["invoice_id"] for r in outcomes] == [r["input"]["invoice_id"] for r in rows]
     decided = [r for r in outcomes if r["status"] == "decided"]
     wrong = [r for r in decided if not r["account_match"]]
-    report = dict(arm=arm, run_id=run_id, started_utc=started_utc, sample_sha256=SAMPLE_SHA, lines=completed,
+    report = dict(arm=arm, model=model, effort=effort, timeout=timeout, run_id=run_id, started_utc=started_utc, sample_sha256=SAMPLE_SHA, lines=completed,
                   batch_size=size, slots=slots, scheduling=scope["scheduling"], seconds=round(elapsed, 3),
                   matches=len(decided)-len(wrong), disagreements=len(wrong),
                   unflagged_disagreements=sum(not r["requires_review"] for r in wrong),
@@ -165,15 +168,21 @@ async def main():
     action = p.add_mutually_exclusive_group()
     action.add_argument("--report-only", action="store_true", help="Rebuild CSV comparisons without provider calls")
     action.add_argument("--live", action="store_true", help="Authorize paid inference")
-    p.add_argument("--runs", default="ABCDEF")
+    study = p.add_mutually_exclusive_group()
+    study.add_argument("--runs", help="Subset of the original Terra low trials, e.g. ABC")
+    study.add_argument("--models", nargs="+", choices=MODELS, help="Compare models at F, e.g. TL TH LL LH")
     p.add_argument("--output", type=Path, default=ROOT / "evaluation/throughput-results")
     args = p.parse_args()
-    if not args.runs or any(a not in "ABCDEF" for a in args.runs) or len(set(args.runs)) != len(args.runs):
-        p.error("Use distinct letters A through F")
+    arms = args.models or ("ABCDEF" if args.runs is None else args.runs)
+    if not arms or len(set(arms)) != len(arms) or (not args.models and any(a not in "ABCDEF" for a in arms)):
+        p.error("Use distinct trial names")
+    report_arms = MODELS if args.models else "ABCDEF"
+    if args.models and args.output == ROOT / "evaluation/throughput-results":
+        args.output = ROOT / "evaluation/throughput-results-models"
     rows = sample()
     print("Verified 100 October 2026 invoices", SAMPLE_SHA, flush=True)
     if args.report_only:
-        compare(args.output, SAMPLE_SHA)
+        compare(args.output, SAMPLE_SHA, report_arms)
         print("Rebuilt comparisons in", args.output)
         return
     if not args.live:
@@ -183,11 +192,13 @@ async def main():
     if not key:
         p.error("A provider key is required")
     args.output.mkdir(parents=True, exist_ok=True)
-    for arm in args.runs:
+    for arm in arms:
         if (args.output / arm).exists():
             p.error(f"Existing run {arm}. Use a fresh output folder or select only unfinished arms.")
-    for arm in args.runs:
-        if arm == "F":
+    for arm in arms:
+        if args.models:
+            size, slots = 5, 6
+        elif arm == "F":
             prior = [json.loads((args.output / a / "summary.json").read_text()) for a in "CDE"]
             if any(r["sample_sha256"] != SAMPLE_SHA for r in prior):
                 raise ValueError("Mismatched samples")
@@ -195,7 +206,7 @@ async def main():
         else:
             size, slots = ARMS[arm]
         await trial(arm, size, slots, rows, args.output, key)
-        compare(args.output, SAMPLE_SHA)
+        compare(args.output, SAMPLE_SHA, report_arms)
 
 
 if __name__ == "__main__":

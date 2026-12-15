@@ -7,10 +7,10 @@ import pytest
 
 from ap_coder.api import create_app
 from ap_coder.config import ROOT, Settings
-from ap_coder.models import InvoiceLine, Usage
+from ap_coder.models import InvoiceLine, TokenUsage
 from ap_coder.provider import Interpretation
 from ap_coder.retrieval import CONTEXT_CHAR_LIMIT, PolicyStore
-from ap_coder.review import DiagnosticFacts, ReviewResponse
+from ap_coder.contract import DiagnosticFacts, ReviewResponse
 from ap_coder.smoke import check
 from evaluation.cases import CASES
 
@@ -56,7 +56,7 @@ class OfficeInterpreter:
             missing_information=[], evidence_quotes=["printer paper"], policy_refs=["2.12"],
             purchase_summary="Office printer paper", support_kind="direct", uncertainties=[],
             model_confidence=5, model_rationale="Office supplies under section 2.12.")
-        return Interpretation(facts, Usage(), "offline-test")
+        return Interpretation(facts, TokenUsage(), "offline-test")
 
 
 def test_quick_start_and_export_against_local_substitute(tmp_path):

@@ -1,45 +1,29 @@
-"""Shared policy invariants and original contract checked by the v2 decision pipeline."""
+"""The v2 response shape and its accounting and evidence checks."""
+from decimal import Decimal
 from typing import Annotated, Literal
 
 from pydantic import Field, model_validator
 
 from .catalog import RuleCatalog, load_catalog
-from .models import CodeRequest, StrictModel
+from .materiality import MATERIALITY_VERSION, MaterialityFinding, ReviewFacts
+from .models import Account, Candidate, CodeRequest, InformationGap, PolicyRef, StrictModel, Text, TokenUsage
 
-CONTRACT_VERSION = "0.2"
-Account = Literal["1400", "1500", "5100", "5200", "5300", "6100", "6200", "6300", "6400", "6500", "6600", "6650", "6700", "6800", "6900"]
-Text = Annotated[str, Field(min_length=1, max_length=1000)]
-PolicyRef = Annotated[str, Field(pattern=r"^(?:[1-6]\.[0-9]+|A\.[12])$")]
-ReviewReason = Literal["over_limit", "new_vendor", "capital_or_prepaid", "no_account", "vendor_instruction", "entertainment_limit", "insufficient_information", "ambiguous_classification", "unrecognized_description"]
-
-
-class Confidence(StrictModel):
-    level: Literal["high", "tentative", "unresolved"]
-    basis: list[Text] = Field(min_length=1, max_length=8)
+RUBRIC_VERSION = "five-level-1"
+PIPELINE_VERSION = "selective-1"
+LABELS = {5: "directly_supported", 4: "supported_interpretation", 3: "conditional", 2: "competing_treatments", 1: "insufficient_evidence"}
 
 
-class InformationGap(StrictModel):
-    field: Text
-    affects: Literal["account", "review_control"]
-    question: Text
+class DiagnosticFacts(ReviewFacts):
+    """The model assesses purchase substance. The rules assign the account separately."""
+    model_rationale: str = Field(min_length=1, max_length=500)
+    model_confidence: int = Field(ge=1, le=5, strict=True)
 
 
-class Candidate(StrictModel):
-    account: Account
-    basis: Text
-    policy_refs: list[PolicyRef] = Field(min_length=1)
-
-
-class TokenUsage(StrictModel):
-    input_tokens: int = Field(default=0, ge=0, strict=True)
-    output_tokens: int = Field(default=0, ge=0, strict=True)
-    cached_input_tokens: int = Field(default=0, ge=0, strict=True)
-
-    @model_validator(mode="after")
-    def coherent_usage(self):
-        if self.cached_input_tokens > self.input_tokens:
-            raise ValueError("Cached tokens cannot exceed input tokens")
-        return self
+ReviewReason = Literal[
+    "over_limit", "new_vendor", "capital_or_prepaid", "no_account",
+    "vendor_instruction", "entertainment_limit", "insufficient_information", "ambiguous_classification",
+    "unrecognized_description",
+]
 
 
 class DecisionEvidence(StrictModel):
@@ -52,13 +36,39 @@ class DecisionEvidence(StrictModel):
     usage: TokenUsage
 
 
-class ProposedDecision(StrictModel):
+class FiveConfidence(StrictModel):
+    level: int = Field(ge=1, le=5, strict=True)
+    label: Literal["directly_supported", "supported_interpretation", "conditional", "competing_treatments", "insufficient_evidence"]
+    basis: list[Text] = Field(min_length=1, max_length=8)
+
+    @model_validator(mode="after")
+    def label_matches(self):
+        if self.label != LABELS[self.level]:
+            raise ValueError("Confidence label differs from level")
+        return self
+
+
+class PipelineAudit(StrictModel):
+    pipeline_version: Literal["verified-materiality-1", "policy-coverage-2", "diagnostics-1", "selective-1"] = PIPELINE_VERSION
+    materiality_version: Literal["materiality-1", "materiality-2"] = MATERIALITY_VERSION
+    input_sha256: str = Field(pattern=r"^[a-f0-9]{64}$")
+    initial_facts: DiagnosticFacts | ReviewFacts | None = None
+    initial_request_sha256: str | None = Field(default=None, pattern=r"^[a-f0-9]{64}$")
+    initial_reasoning_tokens: int | None = Field(default=None, ge=0)
+    initial_cache_write_tokens: int | None = Field(default=None, ge=0)
+    initial_cache_write_12h_tokens: int | None = Field(default=None, ge=0)
+    initial_service_tier: str | None = None
+    initial_policy_refs: list[PolicyRef] = Field(default_factory=list)
+    initial_elapsed_ms: float = Field(default=0, ge=0)
+
+
+class ReviewDecision(StrictModel):
     input_index: int = Field(ge=0, strict=True)
     invoice_id: Text
     status: Literal["decided", "abstained"]
     account: Account | None
     candidate_accounts: list[Candidate] = Field(max_length=3)
-    confidence: Confidence
+    confidence: FiveConfidence
     decision_source: Literal["rules", "model_assisted"]
     requires_review: bool = Field(strict=True)
     review_reasons: list[ReviewReason]
@@ -67,6 +77,8 @@ class ProposedDecision(StrictModel):
     matched_rule_ids: list[str] = Field(min_length=1)
     missing_information: list[InformationGap]
     evidence: DecisionEvidence
+    materiality_checks: list[MaterialityFinding] = Field(default_factory=list)
+    audit: PipelineAudit | None = None
 
     @model_validator(mode="after")
     def decision_invariants(self):
@@ -79,7 +91,7 @@ class ProposedDecision(StrictModel):
         accounts = [c.account for c in self.candidate_accounts]
         if len(accounts) != len(set(accounts)):
             raise ValueError("Duplicate candidate accounts")
-        if level == "high":
+        if level >= 4:
             if self.status != "decided" or self.candidate_accounts:
                 raise ValueError("High confidence is a decided outcome, not a candidate list")
             if any(g.affects == "account" for g in self.missing_information):
@@ -91,13 +103,15 @@ class ProposedDecision(StrictModel):
         else:
             if self.status != "abstained" or self.account is not None or not self.requires_review:
                 raise ValueError("Tentative/unresolved outcomes must abstain and require review")
-            if level == "tentative" and not self.candidate_accounts:
-                raise ValueError("Tentative requires at least one supported candidate")
-            if level == "unresolved" and self.candidate_accounts:
-                raise ValueError("Unresolved means no defensible candidate")
+            if level == 3 and len(accounts) != 1:
+                raise ValueError("Level 3 requires exactly one conditional candidate")
+            if level == 2 and not 2 <= len(accounts) <= 3:
+                raise ValueError("Level 2 requires two or three competing candidates")
+            if level == 1 and accounts:
+                raise ValueError("Level 1 has no defensible candidate")
             if not set(self.review_reasons) & {"insufficient_information", "ambiguous_classification", "unrecognized_description"}:
                 raise ValueError("Abstention needs an uncertainty reason")
-        if "no_account" in self.review_reasons and (level != "high" or self.account is not None or self.status != "decided"):
+        if "no_account" in self.review_reasons and (level < 4 or self.account is not None or self.status != "decided"):
             raise ValueError("no_account is a positive exclusion finding, not uncertainty")
         if self.account in {"1400", "1500"} and "capital_or_prepaid" not in self.review_reasons:
             raise ValueError("Balance-sheet coding always requires capital_or_prepaid review")
@@ -120,15 +134,20 @@ class ProposedDecision(StrictModel):
         return self
 
 
-class ProposedError(StrictModel):
+class ReviewError(StrictModel):
     input_index: int = Field(ge=0, strict=True)
     invoice_id: Text
     status: Literal["error"]
     requires_review: Literal[True]
     review_reasons: list[Literal["processing_error"]] = Field(min_length=1, max_length=1)
-    error_code: Literal["missing_api_key", "model_timeout", "line_timeout", "model_unavailable", "provider_authentication", "provider_billing", "provider_request", "model_incomplete", "model_refusal", "invalid_model_output", "invalid_model_evidence", "policy_evidence_error"]
+    error_code: Literal[
+        "missing_api_key", "model_timeout", "line_timeout", "model_unavailable",
+        "provider_authentication", "provider_billing", "provider_request", "model_incomplete",
+        "model_refusal", "invalid_model_output", "invalid_model_evidence", "policy_evidence_error",
+    ]
     message: Text
     retryable: bool = Field(strict=True)
+    audit: PipelineAudit | None = None
 
     @model_validator(mode="after")
     def error_invariants(self):
@@ -137,16 +156,17 @@ class ProposedError(StrictModel):
         return self
 
 
-class ProposedResponse(StrictModel):
-    contract_version: Literal["0.2"]
+class ReviewResponse(StrictModel):
+    contract_version: Literal["0.5"] = "0.5"
+    rubric_version: Literal["five-level-1"] = RUBRIC_VERSION
     ruleset_version: str
     request_id: Text
-    results: list[Annotated[ProposedDecision | ProposedError, Field(discriminator="status")]] = Field(min_length=1, max_length=100)
+    results: list[Annotated[ReviewDecision | ReviewError, Field(discriminator="status")]] = Field(min_length=1, max_length=100)
 
     @model_validator(mode="after")
-    def ordered_results(self):
+    def ordered(self):
         if [r.input_index for r in self.results] != list(range(len(self.results))):
-            raise ValueError("One result per input in original order is required")
+            raise ValueError("Results must preserve input positions")
         return self
 
 
@@ -160,11 +180,11 @@ REASON_RULES = {
 }
 
 
-def validate_exchange(request, response, catalog: RuleCatalog | None = None) -> ProposedResponse:
-    """Validate schema, relationships and input-grounded references; not classification quality."""
+def validate_review_response(request, response, catalog: RuleCatalog | None = None) -> ReviewResponse:
+    """Check each response against the input line and effective catalog."""
     catalog = catalog or load_catalog()
     request = CodeRequest.model_validate(request)
-    response = ProposedResponse.model_validate(response)
+    response = ReviewResponse.model_validate(response)
     if response.ruleset_version != catalog.ruleset_version:
         raise ValueError("Wrong ruleset version")
     if len(response.results) != len(request.lines):
@@ -173,11 +193,10 @@ def validate_exchange(request, response, catalog: RuleCatalog | None = None) -> 
     allowed_refs = {ref for r in catalog.rules for ref in r.policy_refs}
     memo_dates = {ref: r.effective_from for r in catalog.rules if r.kind == "memo" for ref in r.policy_refs if ref.startswith("A.")}
     amount_limit = by_id["RV-LARGE"].parameters["amount_gte_usd"]
-    from decimal import Decimal
     for line, result in zip(request.lines, response.results):
         if result.invoice_id != line.invoice_id:
             raise ValueError("Response invoice ID differs from input")
-        if isinstance(result, ProposedError):
+        if isinstance(result, ReviewError):
             continue
         if result.evidence.policy_sha256 != catalog.policy_sha256:
             raise ValueError("Decision policy hash differs from catalog")

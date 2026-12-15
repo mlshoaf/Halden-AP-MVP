@@ -1,6 +1,5 @@
-"""Phase 1 review catalog. Validates definitions; does not execute recognition rules."""
+"""Validate the signed rule catalog and generate its policy index."""
 import hashlib
-import json
 from pathlib import Path
 import re
 from datetime import date
@@ -8,9 +7,8 @@ from typing import Literal
 
 from pydantic import Field, model_validator
 
+from .config import ROOT
 from .models import ACCOUNTS, StrictModel
-
-ROOT = Path(__file__).resolve().parent.parent
 
 
 class RuleDefinition(StrictModel):
@@ -98,37 +96,27 @@ def load_catalog(path: Path | None = None, policy_path: Path | None = None) -> R
 
 
 def render_rules(catalog: RuleCatalog) -> str:
-    approval = "DRAFT / NOT SIGNED OFF" if catalog.review_status == "draft" else "APPROVED"
-    lines = ["# AP coding rules for review", "",
-             f"Ruleset **{catalog.ruleset_version}** — **{approval}**.", "",
-             "The service reads monetary parameters and memo dates from `specs/rule_catalog.json`. Python implements the decision logic. The approval recorded below covers the prototype specification only.", "",
-             "Policy requirements, implementation assumptions, and recognition heuristics are explicitly labeled. A citation on a heuristic identifies the applicable accounting policy; it does not mean the policy prescribed that text-matching algorithm.", "",
-             f"Source: [{catalog.policy_file}]({catalog.policy_file}), version {catalog.policy_version}, SHA-256 `{catalog.policy_sha256}`.", "",
-             f"Reviewer: {catalog.reviewer or 'not recorded'}. Review date: {catalog.reviewed_on or 'not recorded'}. Passing tests do not constitute business sign-off.", "",
-             "## Review order", "",
-             "1. Check policy/account and review-control rules against the source.",
-             "2. Review each `ASM-` assumption, especially ambiguous useful life, credits, service dates and mixed lines.",
-             "3. The optional offline recognizer uses the `REC-` families. The live v2 service uses the model for interpretation.",
-             "4. See the [current API and confidence guide](README.md).", "",
-             "Required facts are conditional on the branch being evaluated: if a known fact already excludes a treatment, an absent fact that cannot change the outcome is not a classification gap (ASM-MATERIAL-FACTS).", "",
-             "## Live execution order", "",
-             "Validate each line, retrieve dated policy and earlier examples, interpret purchase facts, check the evidence, apply account rules and all review controls, then assign confidence. No confidence category removes a mandatory review flag.", "",
-             "## Rule index", "", "| ID | Kind | Authority | Definition |", "| --- | --- | --- | --- |"]
-    for r in catalog.rules:
-        lines.append(f"| {r.rule_id} | {r.kind} | {r.authority} | {r.title} |")
-    lines.extend(["", "## Detailed rules", ""])
-    for r in catalog.rules:
-        lines.extend([f"### {r.rule_id} — {r.title}", "", f"**Authority:** {r.authority}. **Policy:** {', '.join(r.policy_refs) or 'Implementation contract; no direct policy prescription'}.", "",
-                      f"**Required facts:** {', '.join(r.required_facts) or 'None beyond validated input'}.", "",
-                      "**Conditions:** " + " ".join(r.conditions), "",
-                      "**Exclusions / unresolved cases:** " + (" ".join(r.exclusions) or "Apply general precedence and all review controls."), "",
-                      "**Outcome:** " + r.outcome, "",
-                      f"**Possible accounts:** {', '.join(r.account_options) or 'No account assigned by this rule'}. **Review reasons:** {', '.join(r.review_reasons) or 'No additional reason; other controls still apply'}.", ""])
-        if r.parameters:
-            lines.extend(["**Parameters:** " + "; ".join(f"`{k}={v}`" for k, v in r.parameters.items()) + ".", ""])
-        if r.effective_from:
-            lines.extend([f"**Effective from:** {r.effective_from.isoformat()} (invoice date, inclusive).", ""])
-        if r.overrides:
-            lines.extend(["**Overrides when its conditions hold:** " + ", ".join(r.overrides) + ".", ""])
-        lines.extend(["**Review examples:**", "", *["- " + e for e in r.examples], ""])
-    return "\n".join(lines)
+    """Summarize active policy entries without duplicating the signed catalog."""
+    lines = [
+        "# AP coding rules", "",
+        f"Policy v{catalog.policy_version} and ruleset {catalog.ruleset_version}. "
+        "Regenerate this index with `python run.py spec --write`.", "",
+        "The [policy](policy.md) governs coding. The [catalog](specs/rule_catalog.json) records "
+        "parameters, assumptions, examples and precedence. Its [sign-off](specs/phase1-signoff.json) "
+        "covers the original specification. Archived recognition heuristics remain in that signed file only.", "",
+        "[Materiality](ap_coder/materiality.py) checks which gaps matter. "
+        "[Accounting rules](ap_coder/rules.py) apply the treatments and controls. "
+        "[Confidence](ap_coder/confidence.py) assigns a level and any conditional candidates. "
+        "Mandatory review applies at every confidence level.", "",
+        "| Rule ID | Treatment or control | Policy sections | Parameters or effective date |",
+        "| --- | --- | --- | --- |",
+    ]
+    for rule in catalog.rules:
+        if rule.kind == "recognition":
+            continue
+        details = [f"`{k}={v}`" for k, v in rule.parameters.items()]
+        if rule.effective_from:
+            details.append(f"From {rule.effective_from}")
+        refs = ", ".join(rule.policy_refs) or "Implementation"
+        lines.append(f"| {rule.rule_id} | {rule.title} | {refs} | {', '.join(details)} |")
+    return "\n".join(lines) + "\n"

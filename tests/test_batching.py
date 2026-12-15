@@ -15,8 +15,8 @@ from ap_coder.dispatch import dispatch
 from ap_coder.models import InvoiceLine
 from ap_coder.review import ReviewInterpreter, ReviewService
 from evaluation.cases import CASES
-from evaluation.throughput import Meter, metering, pick_batch, sample
-from evaluation.throughput_report import no_reuse_usd
+from evaluation.throughput import MODELS, SAMPLE_SHA, Meter, metering, pick_batch, sample
+from evaluation.throughput_report import PRICES, no_reuse_usd
 from test_release import OfficeInterpreter
 
 DEMO = json.loads((ROOT / "examples/request.json").read_text())["lines"]
@@ -274,6 +274,21 @@ async def test_authored_policy_controls_match_singles(tmp_path, width):
     finally:
         await service.close()
 
+
 def test_normalized_cost_only_reprices_reads():
     assert no_reuse_usd({"tokens": {"cached": 1000}, "usd": "0.123"}) == Decimal("0.1242")
     assert no_reuse_usd({"tokens": {"cached": 0}, "usd": "0.123"}) == Decimal("0.123")
+
+
+def test_model_comparison_reproduces_recorded_prices_and_settings(tmp_path):
+    assert PRICES["sample_sha256"] == SAMPLE_SHA
+    expected = {"TL": "0.29039750", "TH": "0.61134000", "LL": "0.03311335", "LH": "0.15887900"}
+    assert set(MODELS) == {run["arm"] for run in PRICES["runs"]} == set(expected)
+    for run in PRICES["runs"]:
+        arm = run["arm"]
+        assert MODELS[arm] == (run["model"], run["effort"], run["timeout"])
+        assert (run["batch_size"], run["slots"]) == (5, 6)
+        meter = Meter(tmp_path / "meter.jsonl", run["model"], run["effort"])
+        meter.calls.append({"tokens": run["tokens"], "lines": run["lines"]})
+        assert Decimal(meter.summary()["usd"]) == Decimal(run["usd"])
+        assert no_reuse_usd(run) == Decimal(expected[arm])

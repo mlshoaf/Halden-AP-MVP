@@ -9,7 +9,7 @@ from pydantic import ValidationError
 
 from .models import StrictModel
 from .provider import ProviderError
-from .review import DiagnosticFacts, PipelineAudit
+from .contract import DiagnosticFacts, PipelineAudit
 
 BATCH_INSTRUCTIONS = """
 Process the items independently. Return exactly one result per item, in order, copying its

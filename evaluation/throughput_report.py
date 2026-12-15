@@ -4,6 +4,14 @@ from decimal import Decimal
 import json
 
 from ap_coder.bulk import spreadsheet_cell
+from ap_coder.config import ROOT
+
+# Both benchmark modes use the same archived price assumptions.
+PRICES = json.loads((ROOT / "specs/experiment-summary.json").read_text(encoding="utf-8"))
+TERRA = PRICES["terra"]["model"]
+LUNA = PRICES["luna"]["model"]
+RATES = {card["model"]: {k: Decimal(v) for k, v in card["rates_usd_per_million"].items()}
+         for card in (PRICES["terra"], PRICES["luna"])}
 
 
 def write_table(path, rows):
@@ -15,15 +23,16 @@ def write_table(path, rows):
 
 
 def no_reuse_usd(report):
-    """Sensitivity only. Reprice every cache read as a fresh short write at recorded Terra rates."""
-    t = report["tokens"]
-    return (Decimal(report["usd"]) + Decimal(t["cached"]) * Decimal("1.20") / 1_000_000).quantize(Decimal(".00000001"))
+    """Reprice each cache read as a short write at that model’s recorded rates."""
+    rates = RATES[report.get("model", TERRA)]
+    adjustment = Decimal(report["tokens"]["cached"]) * (rates["write_30m"] - rates["cached"])
+    return (Decimal(report["usd"]) + adjustment / 1_000_000).quantize(Decimal(".00000001"))
 
 
-def compare(folder, sample_sha):
+def compare(folder, sample_sha, arms="ABCDEF"):
     aggregate, details = [], []
     keys = None
-    for arm in "ABCDEF":
+    for arm in arms:
         summary = folder / arm / "summary.json"
         if not summary.is_file():
             continue
@@ -41,7 +50,8 @@ def compare(folder, sample_sha):
                   "attempts", "metered", "matches", "policy_covered", "flagged", "abstentions", "errors",
                   "disagreements", "unflagged_disagreements", "usd", "mean_call_s", "p95_call_s")}
         released = len(rows) - report["flagged"]
-        counts.update(no_reuse_usd=str(no_reuse_usd(report)),
+        counts.update(model=report.get("model", TERRA), effort=report.get("effort", "low"),
+                      no_reuse_usd=str(no_reuse_usd(report)),
                       cache_read_pct=round(100*report["tokens"]["cached"]/max(1, report["tokens"]["input"]), 2),
                       lines_per_min=round(6000 / report["seconds"], 2),
                       model_usd_per_1000=str(Decimal(report["usd"]) * 10),

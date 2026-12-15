@@ -25,7 +25,7 @@ def prompt(tmp_path, monkeypatch):
     monkeypatch.setenv("OPENAI_API_KEY", "")
     monkeypatch.delenv("OPENAI_API_KEY")
     monkeypatch.setenv("AP_CACHE_DIR", str(tmp_path / "cache"))
-    monkeypatch.setattr(sys, "stdin", Mock(isatty=lambda: True))
+    monkeypatch.setattr(config, "interactive_input", lambda: True)
     reader = Mock(return_value="  testing-only-value  ")
     monkeypatch.setattr(config.getpass, "getpass", reader)
     return reader
@@ -53,11 +53,16 @@ def test_preconfigured_key_skips_prompt(prompt, source, tmp_path, monkeypatch):
 
 
 @pytest.mark.parametrize("stream", [None, io.StringIO("never read this")])
-def test_unattended_launch_never_waits_for_input(prompt, stream, monkeypatch):
+def test_unattended_launch_never_waits_for_input(stream, monkeypatch):
     monkeypatch.setattr(sys, "stdin", stream)
-    assert not Settings.for_cli().api_key
-    prompt.assert_not_called()
+    assert not config.interactive_input()
     assert stream is None or stream.tell() == 0
+
+
+def test_redirected_null_device_skips_key_prompt(monkeypatch):
+    with open(os.devnull, encoding="utf-8") as stream:
+        monkeypatch.setattr(sys, "stdin", stream)
+        assert not config.interactive_input()
 
 
 def test_blank_input_keeps_docs_accessible(prompt, tmp_path):

@@ -3,47 +3,39 @@ import calendar
 import re
 from datetime import date
 from decimal import Decimal
-from functools import lru_cache
 
 from .assessment import RuleAssessment
 from .catalog import RuleCatalog, load_catalog
-from .models import Decision, Evidence, Facts, InvoiceLine
+from .models import Decision, Facts, InvoiceLine
 
+# Purchase nature -> account, policy section and catalog rule before overrides.
 BASE = {
-    "raw_material": ("5100", "2.1"), "component": ("5200", "2.2"),
-    "freight_in": ("5300", "2.3"), "freight_out": ("6100", "2.4"),
-    "repair": ("6200", "2.5"), "plant_equipment": ("6200", "2.5"),
-    "office_equipment": ("6800", "2.12"), "software": ("6300", "2.6"),
-    "professional": ("6400", "2.7"), "travel": ("6500", "2.8"),
-    "utilities": ("6600", "2.9"), "insurance": ("6650", "2.10"),
-    "marketing": ("6700", "2.11"), "training": ("6900", "2.13"),
-    "recruiting": ("6900", "5.2"), "entertainment": ("6500", "5.3"),
-    "conference_registration": ("6900", "5.1"), "conference_booth": ("6700", "5.1"),
-    "conference_travel": ("6500", "5.1"), "customs": ("6400", "2.7"),
-    "asset_service": ("1500", "3.3"), "improvement": ("6200", "3.4"),
+    "raw_material": ("5100", "2.1", "AC-RAW"),
+    "component": ("5200", "2.2", "AC-COMPONENT"),
+    "freight_in": ("5300", "2.3", "AC-INBOUND"),
+    "freight_out": ("6100", "2.4", "AC-OUTBOUND"),
+    "repair": ("6200", "2.5", "AC-REPAIR"),
+    "plant_equipment": ("6200", "2.5", "AC-REPAIR"),
+    "office_equipment": ("6800", "2.12", "AC-OFFICE"),
+    "software": ("6300", "2.6", "AC-SOFTWARE"),
+    "professional": ("6400", "2.7", "AC-PROFESSIONAL"),
+    "travel": ("6500", "2.8", "AC-TRAVEL"),
+    "utilities": ("6600", "2.9", "AC-UTILITIES"),
+    "insurance": ("6650", "2.10", "AC-INSURANCE"),
+    "marketing": ("6700", "2.11", "AC-MARKETING"),
+    "training": ("6900", "2.13", "AC-TRAINING"),
+    "recruiting": ("6900", "5.2", "SP-RECRUIT"),
+    "entertainment": ("6500", "5.3", "SP-ENTERTAIN"),
+    "conference_registration": ("6900", "5.1", "SP-CONFERENCE"),
+    "conference_booth": ("6700", "5.1", "SP-CONFERENCE"),
+    "conference_travel": ("6500", "5.1", "SP-CONFERENCE"),
+    "customs": ("6400", "2.7", "AC-PROFESSIONAL"),
+    "asset_service": ("1500", "3.3", "CAP-ASSOCIATED"),
+    "improvement": ("6200", "3.4", "CAP-IMPROVEMENT"),
 }
 SERVICE_NATURES = {"software", "professional", "utilities", "insurance", "marketing", "training",
                    "recruiting", "repair", "conference_registration", "conference_booth", "travel",
                    "conference_travel"}
-
-BASE_RULES = {
-    "raw_material": "AC-RAW", "component": "AC-COMPONENT", "freight_in": "AC-INBOUND",
-    "freight_out": "AC-OUTBOUND", "repair": "AC-REPAIR", "plant_equipment": "AC-REPAIR",
-    "office_equipment": "AC-OFFICE", "software": "AC-SOFTWARE", "professional": "AC-PROFESSIONAL",
-    "travel": "AC-TRAVEL", "utilities": "AC-UTILITIES", "insurance": "AC-INSURANCE",
-    "marketing": "AC-MARKETING", "training": "AC-TRAINING", "recruiting": "SP-RECRUIT",
-    "entertainment": "SP-ENTERTAIN", "conference_registration": "SP-CONFERENCE",
-    "conference_booth": "SP-CONFERENCE", "conference_travel": "SP-CONFERENCE",
-    "customs": "AC-PROFESSIONAL", "asset_service": "CAP-ASSOCIATED", "improvement": "CAP-IMPROVEMENT",
-}
-
-
-@lru_cache(maxsize=1)
-def approved_catalog() -> RuleCatalog:
-    catalog = load_catalog()
-    if catalog.review_status != "approved":
-        raise ValueError("The rule engine requires an approved catalog")
-    return catalog
 
 
 def plus_months(day: date, months: int) -> date:
@@ -72,10 +64,10 @@ def vendor_directive(description: str) -> bool:
     ))
 
 
-def decide(line: InvoiceLine, facts: Facts, known_vendor: bool, evidence: Evidence, index: int = 0,
+def decide(line: InvoiceLine, facts: Facts, known_vendor: bool, index: int = 0,
            *, catalog: RuleCatalog | None = None, trace: list[str] | None = None,
            assessment: RuleAssessment | None = None, typed_gaps=()) -> Decision:
-    catalog = catalog or approved_catalog()
+    catalog = catalog or load_catalog()
     if catalog.review_status != "approved":
         raise ValueError("The rule engine requires an approved catalog")
     rules = {r.rule_id: r for r in catalog.rules}
@@ -99,9 +91,8 @@ def decide(line: InvoiceLine, facts: Facts, known_vendor: bool, evidence: Eviden
     for question in facts.missing_information:
         detail.require("itemization" if "ASM-MIXED" in matched else "purchase_details", question)
     notes: list[str] = []
-    account, base_ref = BASE.get(facts.nature, (None, None))
+    account, base_ref, rule_id = BASE.get(facts.nature, (None, None, None))
     if base_ref:
-        rule_id = BASE_RULES[facts.nature]
         mark(rule_id)
         if account not in rules[rule_id].account_options:
             raise ValueError(f"Engine account mapping differs from catalog: {rule_id}")
@@ -236,7 +227,12 @@ def decide(line: InvoiceLine, facts: Facts, known_vendor: bool, evidence: Eviden
             require("original_treatment", "What verified original posting does this credit reverse: a fixed asset, prepaid balance or expense?")
             detail.candidates.clear()
             if possible_asset:
-                detail.suggest("1500", "If verified original treatment establishes that this credit reverses a capitalized asset cost; the current credit amount/date alone cannot establish that treatment.", ["3.3" if facts.nature == "asset_service" else "3.1"])
+                detail.suggest(
+                    "1500",
+                    "If verified original treatment establishes that this credit reverses a capitalized asset cost; "
+                    "the current credit amount/date alone cannot establish that treatment.",
+                    ["3.3" if facts.nature == "asset_service" else "3.1"],
+                )
             if possible_prepaid:
                 detail.suggest("1400", "If verified original treatment establishes that this credit reverses a prepaid balance.", ["4.1"])
             original_expense = BASE[facts.nature][0]
@@ -307,5 +303,5 @@ def decide(line: InvoiceLine, facts: Facts, known_vendor: bool, evidence: Eviden
         status="abstained" if account is None and "no_account" not in reasons else "decided",
         account=account, requires_review=bool(reasons), review_reasons=list(dict.fromkeys(reasons)),
         explanation=" ".join([facts.purchase_summary.strip()] + notes),
-        policy_refs=list(dict.fromkeys(refs)), missing_information=list(dict.fromkeys(missing)), evidence=evidence,
+        policy_refs=list(dict.fromkeys(refs)), missing_information=list(dict.fromkeys(missing)),
     )

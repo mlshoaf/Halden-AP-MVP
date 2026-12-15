@@ -13,10 +13,12 @@ from ap_coder.catalog import ROOT, load_catalog
 from ap_coder.confidence import assess_facts
 from ap_coder.config import Settings
 from ap_coder.gold import check_labels, invoice_from_record, main, read_gold, record_from_row, score_run
-from ap_coder.models import CodeRequest, InvoiceLine, Usage
+from ap_coder.models import TokenUsage
 from ap_coder.provider import Interpretation, ProviderError
 from ap_coder.results import ResultsStore
-from ap_coder.review import FiveConfidence, ReviewDecision, ReviewFacts, ReviewInterpreter, ReviewResponse, ReviewService, five_level
+from ap_coder.contract import FiveConfidence, ReviewDecision, ReviewResponse
+from ap_coder.materiality import ReviewFacts
+from ap_coder.review import ReviewInterpreter, ReviewService
 from ap_coder.retrieval import PolicyChunk
 
 
@@ -46,7 +48,7 @@ class StubInterpreter:
         self.calls.append((line.model_dump(mode="json"), history))
         if self.error:
             raise self.error
-        return Interpretation(self.facts, Usage(input_tokens=10, output_tokens=5), "stub-model")
+        return Interpretation(self.facts, TokenUsage(input_tokens=10, output_tokens=5), "stub-model")
 
 
 @pytest.fixture
@@ -111,8 +113,7 @@ def test_input_arithmetic_defect_is_preserved_separately():
 def test_five_distinct_levels_preserve_account_safety(nature, changes, count, expected):
     line = input_line(unit_price="6000", amount="6000") if expected == 2 else input_line()
     supplied = facts(nature, **changes)
-    categorical = assess_facts(line, supplied, True, catalog=load_catalog())
-    result = five_level(categorical, supplied.support_kind)
+    result = assess_facts(line, supplied, True, catalog=load_catalog(), support_kind=supplied.support_kind)
     assert result.confidence.level == expected
     assert len(result.candidate_accounts) == count
     if expected <= 3:
@@ -122,7 +123,7 @@ def test_five_distinct_levels_preserve_account_safety(nature, changes, count, ex
 def test_approved_proxy_cannot_claim_level_five():
     line = input_line(description="Annual software subscription", unit_price="12000", amount="12000",
                       service_start="2027-01-01", service_end="2027-12-31")
-    result = five_level(assess_facts(line, facts("software"), True, catalog=load_catalog()), "direct")
+    result = assess_facts(line, facts("software"), True, catalog=load_catalog(), support_kind="direct")
     assert result.confidence.level == 4 and result.account == "1400"
     assert "capital_or_prepaid" in result.review_reasons
 
@@ -133,9 +134,7 @@ def test_confidence_levels_are_ordinal_integers(level):
         FiveConfidence(level=level, label="directly_supported", basis=["Evidence"])
 
 
-async def test_model_path_handles_unmatched_phrase_without_regex(settings, monkeypatch):
-    import ap_coder.recognition
-    monkeypatch.setattr(ap_coder.recognition, "recognize", lambda _: (_ for _ in ()).throw(AssertionError("Regex path must not run")))
+async def test_model_path_handles_unmatched_phrase(settings):
     stub = StubInterpreter(facts(evidence_quotes=["Ergonomic office chairs"], purchase_summary="Office chairs"))
     service = ReviewService(settings, stub)
     try:
@@ -204,7 +203,7 @@ async def test_provider_schema_requests_evidence_kind_and_excludes_target_labels
 
 def prediction(index=0, description="Office laptop", **changes):
     line = input_line(description=description)
-    result = five_level(assess_facts(line, facts(), True, catalog=load_catalog(), index=index), "direct")
+    result = assess_facts(line, facts(), True, catalog=load_catalog(), index=index, support_kind="direct")
     if changes:
         result = ReviewDecision.model_validate({**result.model_dump(), **changes})
     return result
@@ -319,7 +318,7 @@ async def test_unexpected_failure_never_marks_a_run_complete(settings):
 async def test_invalid_usage_does_not_become_an_account_decision(settings):
     class InvalidUsage(StubInterpreter):
         async def interpret(self, line, chunks, history):
-            return Interpretation(facts(), Usage(input_tokens=-1), "stub")
+            return Interpretation(facts(), TokenUsage(input_tokens=-1), "stub")
     service = ReviewService(settings, InvalidUsage())
     try:
         result = await service.code_line(input_line())

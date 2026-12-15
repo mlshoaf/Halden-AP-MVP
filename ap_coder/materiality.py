@@ -5,8 +5,7 @@ from typing import Literal
 
 from pydantic import Field
 
-from .models import Facts, StrictModel
-from .phase1_contract import PolicyRef, Text
+from .models import Facts, PolicyRef, StrictModel, Text
 from .rules import SERVICE_NATURES, exceeds_calendar_months
 
 MATERIALITY_VERSION = "materiality-2"

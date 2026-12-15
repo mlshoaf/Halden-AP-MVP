@@ -8,7 +8,7 @@ import httpx
 from pydantic import ValidationError
 
 from .config import Settings
-from .models import Facts, InvoiceLine, Usage
+from .models import Facts, InvoiceLine, TokenUsage
 from .retrieval import PolicyChunk
 
 SYSTEM = """You extract purchase facts for Halden's AP coding service.
@@ -50,7 +50,7 @@ class ProviderError(Exception):
 @dataclass
 class Interpretation:
     facts: Facts
-    usage: Usage
+    usage: TokenUsage
     model: str
     request_sha256: str | None = None
     reasoning_tokens: int | None = None
@@ -164,7 +164,7 @@ class OpenAIInterpreter:
             usage = data.get("usage") or {}
             inputs = usage.get("input_tokens_details") or {}
             writes = inputs.get("cache_write_tokens_details") or {}
-            return Interpretation(facts, Usage(
+            return Interpretation(facts, TokenUsage(
                 input_tokens=usage.get("input_tokens", 0), output_tokens=usage.get("output_tokens", 0),
                 cached_input_tokens=inputs.get("cached_tokens", 0),
             ), data.get("model", self.settings.model), request_sha256=request_sha256,

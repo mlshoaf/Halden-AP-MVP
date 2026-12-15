@@ -7,9 +7,10 @@ from ap_coder.catalog import ROOT, load_catalog
 from ap_coder.config import Settings
 from ap_coder.gold import invoice_from_record, record_from_row
 from ap_coder.materiality import ReviewFacts
-from ap_coder.models import CodeRequest, Usage
+from ap_coder.models import CodeRequest, TokenUsage
 from ap_coder.provider import Interpretation
-from ap_coder.review import ReviewService, ReviewResponse, validate_review_response
+from ap_coder.review import ReviewService
+from ap_coder.contract import ReviewResponse, validate_review_response
 
 
 def raw(**changes):
@@ -44,7 +45,7 @@ class Interpreter:
         self.calls.append((invoice.model_dump(mode="json"), history))
         if self.error:
             raise self.error
-        return Interpretation(self.supplied, Usage(input_tokens=100, output_tokens=20), "stub-initial")
+        return Interpretation(self.supplied, TokenUsage(input_tokens=100, output_tokens=20), "stub-initial")
 
 
 @pytest.fixture

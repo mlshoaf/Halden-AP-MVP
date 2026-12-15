@@ -8,13 +8,13 @@ import socket
 import pytest
 
 from ap_coder.catalog import ROOT, RuleCatalog, load_catalog
-from ap_coder.phase1_spec import artifacts
+from ap_coder.spec import artifacts
 
 
 @pytest.fixture(autouse=True)
 def no_network(monkeypatch):
     def blocked(*args, **kwargs):
-        raise AssertionError("Phase 1 tests must not use the network")
+        raise AssertionError("Catalog tests must not use the network")
     monkeypatch.setattr(socket.socket, "connect", blocked)
     monkeypatch.setattr(socket.socket, "connect_ex", blocked)
 
@@ -73,7 +73,7 @@ def test_recognition_and_assumptions_are_not_labeled_policy_requirements():
 
 def test_generated_review_document_and_schemas_have_not_drifted():
     for path, expected in artifacts().items():
-        assert path.read_text(encoding="utf-8") == expected, f"Regenerate {path.name} with python -m ap_coder.phase1_spec --write"
+        assert path.read_text(encoding="utf-8") == expected, f"Regenerate {path.name} with python run.py spec --write"
 
 
 @pytest.mark.parametrize("fault", ["duplicate_id", "unknown_account", "unknown_fact", "unknown_override", "cycle", "missing_memo_date", "assumption_as_policy", "recognition_as_policy", "fake_approval"])

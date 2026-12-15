@@ -4,7 +4,7 @@ import asyncio
 from .batching import code_batch
 from .gold import invoice_from_record
 from .models import CodeRequest
-from .review import ReviewResponse, validate_review_response
+from .contract import ReviewResponse, validate_review_response
 
 STOP_CODES = {"provider_billing", "provider_authentication", "provider_request", "missing_api_key"}
 UNAVAILABLE = {"model_unavailable", "model_timeout", "line_timeout"}

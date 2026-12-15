@@ -4,6 +4,7 @@ import hashlib
 import json
 import re
 import sqlite3
+from contextlib import closing
 from dataclasses import dataclass
 from datetime import date
 from pathlib import Path
@@ -50,7 +51,9 @@ CONTEXT_CHAR_LIMIT = 18500
 CUES = (
     (r"freight|ship|rigg|install|commission|site prep|site engineering|delivery", ("2.3", "2.4", "3.3")),
     (r"customs|brokerage|duties|\bduty\b|border entry", ("2.3", "2.7", "A.2")),
-    (r"equipment|laptop|printer|chair|desk|machine|workstation|server|tool|scanner|monitor|furniture|press brake|useful life|pallet jack|compressor|grinder|docking|backup|workbench|storage array|computer|network switch", ("2.12", "2.5", "3.1", "3.2", "A.1")),
+    (r"equipment|laptop|printer|chair|desk|machine|workstation|server|tool|scanner|"
+     r"monitor|furniture|press brake|useful life|pallet jack|compressor|grinder|docking|backup|workbench|"
+     r"storage array|computer|network switch", ("2.12", "2.5", "3.1", "3.2", "A.1")),
     (r"repair|spare part|replacement|overhaul|rebuild|upgrade|retrofit|capacity|diagnosed|maintenance", ("2.5", "3.4", "A.1")),
     (r"bearing|encoder|component|subassembl|motor|finished product", ("2.2", "2.1")),
     (r"steel|resin|additive|copper|alumin", ("2.1", "2.2")),
@@ -149,7 +152,7 @@ class HistoryStore:
         digest = hashlib.sha256(source.read_bytes()).hexdigest()
         cache_dir.mkdir(parents=True, exist_ok=True)
         self.path = cache_dir / f"history-{digest[:16]}-v1.sqlite3"
-        with sqlite3.connect(self.path) as db:
+        with closing(sqlite3.connect(self.path)) as db, db:
             db.execute("PRAGMA busy_timeout=30000")
             db.execute("CREATE TABLE IF NOT EXISTS metadata (key TEXT PRIMARY KEY, value TEXT)")
             if db.execute("SELECT value FROM metadata WHERE key='ready'").fetchone():
@@ -168,7 +171,7 @@ class HistoryStore:
             db.execute("INSERT OR REPLACE INTO metadata VALUES ('ready',?)", (digest,))
 
     def known_vendor(self, line: InvoiceLine) -> bool:
-        with sqlite3.connect(self.path) as db:
+        with closing(sqlite3.connect(self.path)) as db, db:
             return db.execute(
                 "SELECT 1 FROM history WHERE vendor_key=? AND invoice_date<? AND invoice_id<>? LIMIT 1",
                 (vendor_key(line.vendor), line.invoice_date.isoformat(), line.invoice_id),
@@ -179,7 +182,7 @@ class HistoryStore:
         if not terms:
             return []
         query = " OR ".join('"' + t + '"' for t in terms)
-        with sqlite3.connect(self.path) as db:
+        with closing(sqlite3.connect(self.path)) as db, db:
             result = db.execute(
                 "SELECT h.payload FROM history_fts f JOIN history h ON h.invoice_id=f.invoice_id "
                 "WHERE history_fts MATCH ? AND h.invoice_date<? AND h.invoice_id<>? "

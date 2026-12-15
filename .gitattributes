@@ -1,8 +1,11 @@
 * text=auto
+.gitattributes text eol=lf
 *.py text eol=lf
 *.md text eol=lf
 *.json text eol=lf
 *.txt text eol=lf
+Dockerfile text eol=lf
+.dockerignore text eol=lf
 *.pdf binary
 *.xlsx binary
 # Preserve signed source bytes on Windows, macOS and Linux.

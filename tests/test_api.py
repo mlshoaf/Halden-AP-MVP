@@ -5,7 +5,7 @@ import pytest
 
 from ap_coder.api import create_app
 from ap_coder.config import ROOT, Settings
-from ap_coder.models import InvoiceLine, Usage
+from ap_coder.models import InvoiceLine, TokenUsage
 from ap_coder.provider import Interpretation, ProviderError
 from ap_coder.materiality import ReviewFacts
 from ap_coder.review import ReviewService
@@ -25,7 +25,7 @@ class StubInterpreter:
         self.active -= 1
         if self.error:
             raise self.error
-        return Interpretation(self.facts, Usage(), "test-stub-not-live")
+        return Interpretation(self.facts, TokenUsage(), "test-stub-not-live")
 
 
 @pytest.fixture

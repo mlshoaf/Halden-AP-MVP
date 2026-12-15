@@ -5,7 +5,6 @@ import math
 import socket
 import threading
 import time
-from pathlib import Path
 from urllib.request import urlopen
 
 import httpx

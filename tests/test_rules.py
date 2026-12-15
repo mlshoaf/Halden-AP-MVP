@@ -2,19 +2,14 @@ from datetime import date
 
 import pytest
 
-from ap_coder.models import Evidence, Facts, InvoiceLine, Usage
+from ap_coder.models import Facts, InvoiceLine
 from ap_coder.rules import decide, plus_months
 from evaluation.cases import CASES
 
 
-def evidence():
-    return Evidence(policy_version="7", policy_sha256="test", retrieved_policy_refs=[],
-                    history_invoice_ids=[], model="injected-facts-not-live", input_quotes=[], usage=Usage())
-
-
 @pytest.mark.parametrize("case", CASES, ids=[c["name"] for c in CASES])
 def test_policy_decision(case):
-    decision = decide(InvoiceLine(**case["line"]), Facts(**case["facts"]), case["known_vendor"], evidence())
+    decision = decide(InvoiceLine(**case["line"]), Facts(**case["facts"]), case["known_vendor"])
     expected = case["expected"]
     assert decision.account == expected["account"]
     assert decision.status == expected["status"]
@@ -32,7 +27,7 @@ def test_calendar_month_end():
 def test_uncertain_no_account_is_an_abstention():
     case = next(c for c in CASES if c["name"] == "no_account_donation")
     facts = Facts(**dict(case["facts"], uncertain=True))
-    result = decide(InvoiceLine(**case["line"]), facts, True, evidence())
+    result = decide(InvoiceLine(**case["line"]), facts, True)
     assert result.status == "abstained"
     assert result.account is None
     assert result.review_reasons == ["insufficient_information"]
@@ -41,5 +36,5 @@ def test_uncertain_no_account_is_an_abstention():
 def test_service_dates_at_maximum_year_do_not_crash():
     case = next(c for c in CASES if c["name"] == "large_annual_prepaid")
     line = InvoiceLine(**dict(case["line"], service_start="9999-11-01", service_end="9999-12-31"))
-    result = decide(line, Facts(**case["facts"]), True, evidence())
+    result = decide(line, Facts(**case["facts"]), True)
     assert result.account == "6300"
