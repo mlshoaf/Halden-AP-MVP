@@ -1,5 +1,6 @@
 """Thin HTTP adapter. The core is reusable directly from the evaluation runner."""
 from contextlib import asynccontextmanager
+from datetime import date
 import json
 
 from fastapi import Body, FastAPI, HTTPException, Request, Query
@@ -25,12 +26,14 @@ class AuditRequest(StrictModel):
     lines: list[AuditLine] = Field(min_length=1, max_length=100)
 
 
-def create_app(settings: Settings | None = None, interpreter=None):
+def create_app(settings: Settings | None = None, interpreter=None, *, history_before: date | None = None):
+    cutoff = {"history_before": history_before.isoformat()} if history_before else {}
+
     settings = settings or Settings.from_env()
 
     @asynccontextmanager
     async def lifespan(app):
-        app.state.review_service = ReviewService(settings, interpreter)
+        app.state.review_service = ReviewService(settings, interpreter, history_before=history_before)
         app.state.result_store = JobStore(settings.results_db)
         app.state.jobs = JobQueue(app.state.result_store, app.state.review_service, bool(settings.api_key or interpreter))
         try:
@@ -65,6 +68,7 @@ def create_app(settings: Settings | None = None, interpreter=None):
     @app.get("/health", tags=["Service"], summary="Check startup and local configuration without a model call")
     async def health(request: Request):
         return {
+            **cutoff,
             "status": "ready" if settings.api_key or interpreter else "configuration_required",
             "model_configured": bool(settings.api_key or interpreter),
             "model": settings.model, "policy_version": "7",
@@ -78,7 +82,7 @@ def create_app(settings: Settings | None = None, interpreter=None):
         if len(lines) > settings.max_batch:
             raise HTTPException(422, f"Batch limit is {settings.max_batch} lines")
         store = results_store(request)
-        run_id = store.create_run(records, metadata(None, {"source": kind}, settings.model, settings.reasoning_effort), kind=kind, status="running")
+        run_id = store.create_run(records, metadata(None, {"source": kind, **cutoff}, settings.model, settings.reasoning_effort), kind=kind, status="running")
         service = request.app.state.review_service
         try:
             response = ReviewResponse(ruleset_version=service.catalog.ruleset_version, request_id=run_id,

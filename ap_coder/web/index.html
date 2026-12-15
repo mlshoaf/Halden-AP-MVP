@@ -92,16 +92,12 @@
           <div class="row progress"><strong id="completed"></strong><strong id="percent"></strong></div>
           <progress max="100" value="0" aria-label="Lines processed"></progress>
           <div id="summary" hidden>
-            <div class="metrics" id="stats"></div>
-            <section class="breakdown" aria-labelledby="review-title">
-              <h3 id="review-title">Lines needing review</h3>
-              <dl>
-                <div><dt>Flagged decisions <small>Check the suggested treatment and review reasons.</small></dt><dd id="check"></dd></div>
-                <div><dt>Abstained <small>No final account selected. Check the missing information.</small></dt><dd id="abstained"></dd></div>
-                <div><dt>Invalid input <small>Correct the source data before resubmitting.</small></dt><dd id="invalid"></dd></div>
-                <div><dt>Processing errors <small>Check the error code before retrying.</small></dt><dd id="errors"></dd></div>
-              </dl>
-            </section>
+            <table id="outcomes" aria-label="Invoice line outcomes">
+              <thead><tr><th scope="col">Outcome</th><th scope="col">Lines</th><th scope="col">Share</th></tr></thead>
+              <tbody></tbody>
+              <tfoot><tr><th scope="row">Total</th><td id="total"></td><td>100.00%</td></tr></tfoot>
+            </table>
+            <p id="review-note"></p>
           </div>
           <p id="message" role="status"></p>
           <div class="row">
@@ -126,7 +122,8 @@
       </section>
       <section id="review-help" hidden>
         <h2><svg><use href="#shield"/></svg>Reading your results</h2>
-        <p>Even a confident decision can need review. The CSV lists each line once, with all applicable flags in <code>review_reasons</code>.</p>
+        <p>Each line appears in one row of the table. A decision can require review even at high confidence. An abstention means the service withheld its decision.</p>
+        <p>Filter the CSV to <code>requires_review = True</code> to see all flagged decisions, abstentions, invalid inputs and errors.</p>
         <details><summary>Why is a vendor marked new?</summary>
           <p>Policy 6.3 requires review when a vendor has no prior posting. This service looks for an earlier invoice date in the available history. Invoices on the same date do not count as prior postings.</p>
         </details>

@@ -12,7 +12,9 @@ from test_jobs import wait, report
 from ap_coder.batching import allocated_data, code_batch, matching_facts
 from ap_coder.config import ROOT, Settings
 from ap_coder.dispatch import dispatch
+from ap_coder.gold import read_gold
 from ap_coder.models import InvoiceLine
+from ap_coder.submissions import parse_submission
 from ap_coder.review import ReviewInterpreter, ReviewService
 from evaluation.cases import CASES
 from evaluation.throughput import MODELS, SAMPLE_SHA, Meter, metering, pick_batch, sample
@@ -179,6 +181,20 @@ def test_boundaries_and_metering(monkeypatch):
         assert sum(u["output_tokens_details"]["reasoning_tokens"] for u in parts) == 15
     assert not matching_facts("not JSON", 3)
     assert not matching_facts('{"results":[{"index":true}]}', 2)
+
+
+def test_october_csv_matches_experiment_order_and_preserves_labels_for_comparison():
+    path = ROOT / "examples/october-2026-100.csv"
+    original = sample()
+    downloaded = read_gold(path)
+    preview = parse_submission(path.read_bytes(), "csv")
+    assert len(preview.records) == len(downloaded) == len(original) == 100
+    assert preview.ignored == ["account", "policy_ref"]
+    for expected, row, submitted in zip(original, downloaded, preview.records, strict=True):
+        assert row["input"] == submitted["input"] == expected["input"]
+        assert row["expected_account"] == expected["expected_account"]
+        assert row["expected_policy_refs"] == expected["expected_policy_refs"]
+        assert not submitted["input_errors"] and not submitted["has_gold"]
 
 
 def test_locked_sample_and_selection():

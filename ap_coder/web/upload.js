@@ -53,9 +53,11 @@ function metrics(id, numbers) {
 
 async function health() {
   try {
-    configured = (await api("/health")).model_configured;
+    const status = await api("/health");
+    configured = status.model_configured;
     el("health").textContent = configured ? "Model configured" : "Preview only";
     el("health").classList.toggle("ready", configured);
+    return status.history_before;
   } catch {
     configured = false;
     el("health").classList.remove("ready");
@@ -106,13 +108,14 @@ async function preview(file) {
   try {
     if (!file || !file.name.toLowerCase().endsWith(".csv")) throw Error("Select one CSV file.");
     if (file.size > 16 * 1024 * 1024) throw Error("Split the file into uploads of 16 MiB or less.");
-    const [data] = await Promise.all([api("/v2/jobs/preview", csvPost(file)), health()]);
+    const [data, cutoff] = await Promise.all([api("/v2/jobs/preview", csvPost(file)), health()]);
     if (stamp !== view) return;
     selected = file;
     selectionKey = crypto.randomUUID();
     el("filename").textContent = file.name;
     metrics("counts", {"Total lines": data.total, "Ready to code": data.valid, "Invalid": data.invalid});
     const notices = [];
+    if (cutoff) notices.push("Historical examples are restricted to dates before " + cutoff + ".");
     if (data.ignored_columns.length) notices.push("Ignored historical fields — " + data.ignored_columns.join(", "));
     if (data.invalid) notices.push("Invalid lines will appear in the results for review. They skip the model.");
     for (const issue of data.issues) {
@@ -120,7 +123,7 @@ async function preview(file) {
       notices.push("Row " + issue.row + " · " + (error.field || "line") + " · " + error.message);
     }
     el("notice").replaceChildren(...notices.map(msg => node("p", msg)));
-    document.querySelector("tbody").replaceChildren(...data.examples.map(line => {
+    document.querySelector("#preview tbody").replaceChildren(...data.examples.map(line => {
       const row = document.createElement("tr");
       for (const key of ["invoice_id", "vendor", "amount"]) row.append(node("td", line[key] ?? "—"));
       return row;
@@ -140,6 +143,43 @@ async function preview(file) {
   }
 }
 
+// Allocate the last hundredths to the largest remainders so the displayed shares total 100%.
+function shares(counts, total) {
+  const units = counts.map(n => Math.floor(n * 10000 / total));
+  const left = 10000 - units.reduce((sum, n) => sum + n, 0);
+  const order = counts.map((n, index) => ({index, remainder: n * 10000 % total}));
+  order.sort((a, b) => b.remainder - a.remainder);
+  for (let i = 0; i < left; i++) units[order[i].index]++;
+  return units.map(n => (n / 100).toFixed(2) + "%");
+}
+
+function renderOutcomes(job) {
+  // A review flag can accompany a decision. The other finished statuses always require review.
+  const clear = job.completed - job.requires_review;
+  const rows = [
+    ["Decision without review", clear],
+    ["Decision needing review", job.decided - clear],
+    ["Abstained", job.abstained],
+    ["Invalid input", job.invalid],
+    ["Processing error", job.errors]
+  ];
+  if (job.pending) rows.push(["Pending", job.pending]);
+  const percentages = shares(rows.map(([, count]) => count), job.total);
+  document.querySelector("#outcomes tbody").replaceChildren(...rows.map(([label, count], i) => {
+    const tr = document.createElement("tr");
+    const heading = node("th", label);
+    heading.scope = "row";
+    tr.append(heading, node("td", fmt(count)), node("td", percentages[i]));
+    return tr;
+  }));
+  el("total").textContent = fmt(job.total);
+  el("review-note").textContent = job.requires_review
+    ? lineCount(job.requires_review) + (job.requires_review === 1 ? " needs" : " need") +
+      " review across the outcomes above."
+    : job.pending ? "No lines flagged for review so far." : "No lines flagged for review.";
+  el("summary").hidden = false;
+}
+
 function render(job) {
   currentJob = job;
   el("status").textContent = job.status === "complete" ? "Processing complete" : titles[job.status];
@@ -149,21 +189,14 @@ function render(job) {
   el("completed").textContent = fmt(job.completed) + " of " + lineCount(job.total) + " processed";
   document.querySelector("progress").value = 100 * job.completed / job.total;
 
-  // Every abstention, invalid row and error requires review. Count each line once.
-  const unflagged = job.completed - job.requires_review;
-  const toCheck = job.decided - unflagged;
-  metrics("stats", {"No review needed": unflagged, "Needs review": job.requires_review});
-  el("check").textContent = fmt(toCheck);
-  for (const key of ["abstained", "invalid", "errors"]) el(key).textContent = fmt(job[key]);
-  el("review-title").textContent = "Review breakdown · " + lineCount(job.requires_review);
-  el("summary").hidden = job.completed === 0;
+  renderOutcomes(job);
   const complete = job.status === "complete", paused = job.status === "paused";
   const info = {
     queued: "Waiting for the local worker. You can leave this page while the server runs.",
     running: "You can close this tab. Keep the server running to continue processing.",
     pausing: "Finishing calls already in progress.",
     paused: "Completed lines are saved. Resuming sends pending lines to OpenAI and may incur charges.",
-    complete: job.requires_review ? "Filter the CSV by requires_review = True to see the review queue." : "No lines were flagged for review."
+    complete: ""
   };
   el("message").textContent = [job.message, info[job.status]].filter(Boolean).join(" ");
   el("control").hidden = complete;
@@ -200,7 +233,7 @@ async function openJob(id, job) {
   el("summary").hidden = el("control").hidden = el("export").hidden = true;
   el("status").textContent = "Loading job…";
   el("status").focus({preventScroll: true});
-  for (const key of ["completed", "jobid", "percent", "stats", "message"]) el(key).replaceChildren();
+  for (const key of ["completed", "jobid", "percent", "message"]) el(key).replaceChildren();
   document.querySelector("progress").value = 0;
   if (job) render(job);
   const stamp = view;

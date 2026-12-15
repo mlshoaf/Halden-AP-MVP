@@ -42,7 +42,7 @@ For [previously posted lines](examples/gold-audit-request.json), **POST /v2/audi
 
 **Browser.** Preview the [sample CSV](ap_coder/web/sample-invoices.csv) or drop a UTF-8 CSV into the upload page. CSV preview ignores historical `account` and `policy_ref` columns. **Run coding** starts paid processing. Watch progress or reopen the job from **Recent jobs**. **Download results CSV** preserves order, invalid rows and duplicate IDs.
 
-**Reading results.** **No review needed** and **Needs review** add up to the number processed so far. The review breakdown splits flagged lines into decisions to check, abstentions, invalid inputs and processing errors. For example, if 43 decisions need a check and 32 lines abstain, those 75 lines form the review queue. Each line counts once even when it has multiple review reasons.
+**Reading results.** Each processed line counts once as a decision without review, a decision needing review, an abstention, an invalid input or a processing error. Pending lines appear until processing finishes. The table always totals the uploaded line count and 100%. The review queue includes all flagged decisions, abstentions, invalid inputs and errors.
 
 A new vendor can trigger review for a confident decision under policy 6.3. The prototype looks for a strictly earlier invoice date for the same vendor in the history file. At the start of the available history, even established vendors can look new.
 
@@ -56,6 +56,18 @@ python examples/submit_job.py examples/request.json -o ap-results.csv
 1. Send up to 10,000 lines and 16 MiB to `POST /v2/jobs/preview` for validation.
 2. Send the same bytes to `POST /v2/jobs` with an `Idempotency-Key` unique to the submission. Reuse it on retries. The client defaults to a file hash.
 3. Poll `status_url` from the HTTP 202 receipt, then fetch `download_url` or page through `results_url`. For a paused job, inspect its message before resuming with the same code, model, policy and settings. Completed groups persist. Interrupted calls may repeat.
+
+## Compare the October experiment
+
+Start a separate session with the same cutoff for historical examples used in the [model comparison](EVALUATION.md).
+
+```sh
+python run.py --history-before 2026-10-01
+```
+
+Drop [october-2026-100.csv](examples/october-2026-100.csv) into the [workspace](http://127.0.0.1:8000/). Expect **100 valid, 0 invalid**. The file keeps the original order and historical `account` and `policy_ref` for comparison. Upload ignores those two columns when coding. Compare the output to the input by `invoice_id`.
+
+Preview is free. **Run coding** uses your key and incurs charges. The recorded Terra low comparison had 73 decisions without review, 6 decisions needing review and 21 abstentions. Live results can vary. Restart with `python run.py` to restore normal date-based retrieval. The cutoff restricts example retrieval only. Vendor checks still look for invoices dated before each line.
 
 ## How the service decides
 

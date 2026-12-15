@@ -2,6 +2,7 @@
 import asyncio
 import csv
 from dataclasses import replace
+from datetime import date
 from io import StringIO
 import json
 import time
@@ -53,7 +54,7 @@ def test_static_page_and_schema(client):
     html = client.get("/upload").text
     assert "Invoice coding" in html and "<progress" in html
     assert 'id="drop"' in html and 'href="/docs"' in html
-    assert all(f'id="{name}"' in html for name in ("check", "abstained", "invalid", "errors"))
+    assert 'id="outcomes"' in html and 'id="total"' in html
     for path in ("style.css", "upload.js", "sample-invoices.csv"):
         assert client.get("/assets/" + path).status_code == 200
     schema = client.get("/openapi.json").json()
@@ -171,6 +172,8 @@ def test_pause_restart_resume_and_interactive_request(config):
         paused = wait(c, job, "paused")
         assert 0 < paused["completed"] < 24
         assert paused["completed"] == stub.calls - 1
+    with TestClient(create_app(config, stub, history_before=date(2026, 10, 1))) as c:
+        assert c.post(job["status_url"] + "/resume").status_code == 409
     with TestClient(create_app(replace(config, model="changed"), stub)) as c:
         assert c.post(job["status_url"] + "/resume").status_code == 409
     with TestClient(create_app(config, OfficeInterpreter())) as c:

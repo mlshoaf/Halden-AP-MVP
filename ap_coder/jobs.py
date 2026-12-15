@@ -71,6 +71,7 @@ class JobQueue:
     def __init__(self, store, service, configured):
         self.store, self.service, self.configured = store, service, configured
         self.settings = service.settings
+        self.history_before = service.history_before.isoformat() if service.history_before else None
         # Reserve one model slot for synchronous requests when possible.
         self.slots = self.settings.bulk_slots
         self.lock = asyncio.Lock()
@@ -92,6 +93,8 @@ class JobQueue:
             raise HTTPException(400, "Use a nonblank Idempotency-Key of up to 128 characters.")
         job_id = hashlib.sha256(("halden/job/" + key).encode()).hexdigest() if key else str(uuid4())
         scope = {"source": "bulk", "format": submission.format, "digest": submission.digest}
+        if self.history_before:
+            scope["history_before"] = self.history_before
         existing = self.store.job_meta(job_id)
         if existing:
             if existing["scope"] != scope:
@@ -123,6 +126,8 @@ class JobQueue:
                 self.check_key()
                 old = self.store.job_meta(job_id)
                 new = metadata(None, old["scope"], self.settings.model, self.settings.reasoning_effort)
+                if old["scope"].get("history_before") != self.history_before:
+                    raise HTTPException(409, "Resume with the same historical example cutoff.")
                 if old.get("model_batch_size", 1) != self.settings.model_batch_size:
                     raise HTTPException(409, "Resume with the same model batch size.")
                 if any(old[k] != new[k] for k in ("model", "reasoning_effort", "policy_sha256", "implementation_sha256")):

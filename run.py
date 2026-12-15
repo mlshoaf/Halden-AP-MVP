@@ -1,5 +1,6 @@
 """Run the Halden AP API or its checks using an isolated Python environment."""
 import argparse
+from datetime import date
 import hashlib
 import os
 from pathlib import Path
@@ -40,7 +41,7 @@ def environment_python():
     return python
 
 
-def serve():
+def serve(history_before=None):
     import uvicorn
     from ap_coder.api import create_app
     from ap_coder.config import Settings
@@ -51,11 +52,13 @@ def serve():
     host = os.getenv("HOST", "127.0.0.1")
     port = int(os.getenv("PORT", "8000"))
     print(f"\nHalden AP  |  {settings.model}  |  {settings.reasoning_effort} reasoning", flush=True)
+    if history_before:
+        print(f"Historical examples restricted to dates before {history_before}.", flush=True)
     slots = settings.bulk_slots
     print(f"Bulk jobs: up to {settings.model_batch_size} lines per model call, {slots} concurrent calls.", flush=True)
     print(f"Open http://127.0.0.1:{port}/ to upload a CSV or try the sample.", flush=True)
     print(f"API docs: http://127.0.0.1:{port}/docs    Press Ctrl+C to stop.\n", flush=True)
-    uvicorn.run(create_app(settings), host=host, port=port)
+    uvicorn.run(create_app(settings, history_before=history_before), host=host, port=port)
     return 0
 
 
@@ -65,15 +68,22 @@ def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("command", nargs="?", choices=["serve", *COMMANDS], default="serve")
     parser.add_argument("--no-bootstrap", action="store_true", help="Use a preconfigured Python environment")
+    parser.add_argument("--history-before", type=date.fromisoformat, metavar="YYYY-MM-DD",
+                        help="For manual comparisons, retrieve examples strictly before this date")
     args, rest = parser.parse_known_args(argv)
+    if args.history_before and args.command != "serve":
+        parser.error("--history-before applies to the server only")
     if args.command == "serve" and rest:
         parser.error("Use python run.py to start. Enter a key only at the hidden prompt.")
     python = sys.executable if args.no_bootstrap else str(environment_python())
     if args.command != "serve":
         return subprocess.call([python, "-m", COMMANDS[args.command], *rest], cwd=ROOT)
     if not args.no_bootstrap:
-        return subprocess.call([python, str(Path(__file__).resolve()), "serve", "--no-bootstrap"], cwd=ROOT)
-    return serve()
+        command = [python, str(Path(__file__).resolve()), "serve", "--no-bootstrap"]
+        if args.history_before:
+            command.extend(["--history-before", args.history_before.isoformat()])
+        return subprocess.call(command, cwd=ROOT)
+    return serve(args.history_before)
 
 
 if __name__ == "__main__":

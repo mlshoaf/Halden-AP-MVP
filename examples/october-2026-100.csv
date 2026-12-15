@@ -1,0 +1,101 @@
+invoice_id,invoice_date,vendor,description,quantity,unit_price,amount,service_start,service_end,account,policy_ref
+INV-09951,2026-10-29,PrecisionTech Distributing,"Windsor robotics lab - incremental encoder sets, spec A5056",42,57.75,2425.50,,,5200,2.2
+INV-09473,2026-10-05,Westbridge Law Group,"Akron: root cause analysis workshop, shift supervisors",1,4458.68,4458.68,,,6400,2.7
+INV-09440,2026-10-03,OmniMetro Utility Group,"Verizon Wireless, Mobile plan, Supt. J. Harris, Akron facility",1,881.26,881.26,,,6600,2.9
+INV-09591,2026-10-11,Latitude Workspace Solutions,"Color Copy Paper, Blue, Dayton Eng. Office Supplies",56,6.03,337.68,,,6800,2.12
+INV-09556,2026-10-10,Latitude Workspace Solutions,"Post-It Notes 3x3, Akron Shipping, Reorder #55218",17,72.12,1226.04,,,6800,2.12
+INV-09848,2026-10-23,Vector Credentialing Partners,"HR Harassment Prevention E-Course, All Dayton Employees",1,2285.12,2285.12,,,6900,2.13
+INV-09414,2026-10-02,Stellar Machining Suppliers,"Amada HFE3i-1003 Press Brake, Dayton, Laser Cell Addition",1,193157.45,193157.45,,,1500,A.1
+INV-09585,2026-10-11,LogiSys Solutions,Autodesk Fusion 360 SaaS Dayton manufacturing design PO 19387,1,157.33,157.33,2026-10-01,2026-10-31,6800,2.12
+INV-09784,2026-10-20,Crestline Mediaworks,"Campaign copywriting, summer hiring blitz, Akron plant",1,2755.87,2755.87,,,6700,2.11
+INV-09997,2026-10-31,SummitGate Events,National Safety Congress booth training pass - Akron team,5,880.30,4401.50,,,6400,2.7
+INV-09688,2026-10-15,Redbridge Machinery Exchange,"Windsor Order - Crown PTH Pallet Jack, Material Handling",3,2641.06,7923.18,,,6200,A.1
+INV-09982,2026-10-31,MapleTrack Freight Systems,"Duties on imported control relays, Dayton inbound",1,7724.45,7724.45,,,5300,A.2
+INV-09722,2026-10-17,Alliance Install & Repair,"Rebuild and turbo retrofit, air compressor, Ingersoll Rand SSR XFE75, Windsor",1,8279.99,8279.99,,,1500,3.4
+INV-09661,2026-10-14,Maple Ridge Logistics,"Trucking, resin drums. Houston -> Halden Akron receiving",1,2271.30,2271.30,,,5300,2.3
+INV-09737,2026-10-17,BlueField Systems,Shopify Plus SaaS fee Windsor Location Ref#WIN-4421,1,660.58,660.58,2026-10-01,2026-10-31,6300,2.6
+INV-09618,2026-10-12,NorthLogic Enterprises,"Duo Security MFA Subscription SaaS, Windsor Plant Users",1,1880.51,1880.51,2026-10-01,2026-10-31,6300,2.6
+INV-09655,2026-10-14,Pinnacle Energy Holdings,"Electrical usage, Windsor Prototype Lab, circuit 12",1,22636.57,22636.57,,,6600,2.9
+INV-09619,2026-10-13,OmniMetro Utility Group,"Rogers Wireless, Foreman C. Scott, Windsor Shop Floor",1,173.22,173.22,,,6600,2.9
+INV-09835,2026-10-23,ArdentWave Technologies,"SAP Business ByDesign SaaS, Plant Operations Akron Ref 9915204",1,1054.59,1054.59,2026-10-01,2026-10-31,6300,2.6
+INV-09535,2026-10-09,Harborline Freight Group,"Haulage. Dallas vendor to Dayton Plant, bushing assemblies",1,1889.14,1889.14,,,5300,2.3
+INV-09698,2026-10-16,MapleBridge Platforms,"QAD Adaptive ERP Qtrly, Dayton purchasing",1,12957.20,12957.20,2026-11-01,2027-01-31,6300,4.2
+INV-09715,2026-10-17,Keystone Distribution Lines,"Delivery, sensor modules LA to Halden Windsor, Ref# C7908",1,217.31,217.31,,,5300,2.3
+INV-09407,2026-10-01,Spectrum Tech Channel,"Kyocera TASKalfa 2554ci MFP, Windsor admin suite",1,2633.80,2633.80,,,6800,A.1
+INV-10000,2026-10-31,PrimeAlloy Commercial,"Aluminum sheet, 2024-T0, Akron sample run, prod. 98812",42,70.59,2964.78,,,5100,2.1
+INV-09813,2026-10-21,Ironstone Insurance Partners,"Halden Components drone liability, Akron site photography",1,10929.16,10929.16,2026-11-01,2027-10-31,6650,4.2
+INV-09865,2026-10-24,Northstar Hardware Group,HP Z6 G5 workstation for Akron FEA software seat,3,2974.65,8923.95,,,6800,A.1
+INV-09917,2026-10-27,Pioneer Guest Services,"Hyatt Place, Dayton conference, S. Brennan, confirmation 76432",1,965.30,965.30,,,6500,2.8
+INV-09787,2026-10-20,Brightline Legal Partners,Akron production waste reduction project scoping consulting,1,2721.36,2721.36,,,6400,2.7
+INV-09662,2026-10-14,BlueRidge Showworks,"Dayton plant - OSHA Electrical Safety Seminar fee, R. Kozlowski",2,728.40,1456.80,,,6900,5.1
+INV-09879,2026-10-25,Lanford & Molina Attorneys,"Overtime policy compliance check, Dayton HR department",1,14336.77,14336.77,,,6900,2.13
+INV-09783,2026-10-20,NorthBridge Electronics Supply,"6205ZZ ball bearings, Dayton plant, requisition 1873",313,52.92,16563.96,,,5200,2.2
+INV-09555,2026-10-10,Greyforge Dealer Network,"Fluke T5-600 Voltage Continuity Tester, Dayton Maintenance Ref 78143",13,114.43,1487.59,,,6200,A.1
+INV-09782,2026-10-20,Axis Industrial Services,"Contract, centrifugal pump maintenance, Dayton process line B",1,6130.76,6130.76,2026-11-01,2027-10-31,6200,4.2
+INV-09857,2026-10-24,BlueRidge Showworks,"Booth space with signage, Akron Embedded Systems Expo, PO 5099",1,2348.00,2348.00,,,6700,5.1
+INV-09682,2026-10-15,Northpoint Workforce Strategies,"Recruitment retainer, Launch Phase, Senior Planner, Dayton",1,2060.77,2060.77,,,6900,5.2
+INV-09981,2026-10-31,OneCrest Risk Solutions,"Akron: product warranty insurance, MicroSensor Series, Liberty",1,55961.66,55961.66,2026-11-01,2027-10-31,1400,4.1
+INV-09728,2026-10-17,Sterling Freight Systems,"Inbound shipping - Vancouver composites, Akron Receiving, attn: Sarah Rich",1,194.76,194.76,,,5300,2.3
+INV-09795,2026-10-20,Harvest Table Group,"Business class, Windsor-Raleigh, engineering site visit, K. Patel",1,221.75,221.75,,,6500,2.8
+INV-09630,2026-10-13,Altoris Management Consulting,"Vendor onboarding process mapping, corporate HQ",1,18462.21,18462.21,,,6400,2.7
+INV-09606,2026-10-12,Prime Office Consortium,"LaserJet Pro Black Toner, Windsor Purchasing Printer, #PCH-229",45,19.99,899.55,,,6800,2.12
+INV-09830,2026-10-22,GrowthGrid Software,"SAP S/4HANA digital core license, Dayton site, ref PO23487",1,111424.53,111424.53,2026-11-01,2028-10-31,1400,4.1
+INV-09777,2026-10-20,Pioneer Motion Technologies,Windsor West Expansion: Ridgid 14-Inch Bench Grinder,2,4060.57,8121.14,,,6200,A.1
+INV-09557,2026-10-10,EverBright Polymer Group,"High slip additive, Dayton, Batch NB-34712, in-bound shipment",46,79.31,3648.26,,,5100,2.1
+INV-09489,2026-10-06,BlueRock Industrial Group,"Dayton: High-efficiency dust filter, Shop Vac, Tool Crib",18,741.18,13341.24,,,6200,2.5
+INV-09645,2026-10-14,BlueField Compounds Inc.,"AISI 304 stainless steel coil, Dayton, PO 61850",33,876.86,28936.38,,,5100,2.1
+INV-09779,2026-10-20,Northroad Transport Services,"Akron: Return shipment to customer, defective FlowTrak meters, Ref 1644X",1,4021.48,4021.48,,,6100,2.4
+INV-09678,2026-10-15,Sterling Freight Systems,"Windsor: Outbound, safety relay modules, to Pratt QC Labs, PO Z15-0885",1,834.90,834.90,,,6100,2.4
+INV-09613,2026-10-12,Vertex Maintenance Systems,"Furnace lining replacement, MagnaCast, high-capacity insulation, Dayton",1,42306.19,42306.19,,,1500,3.4
+INV-09916,2026-10-26,Harborcrest Executive Resources,"Retention agreement structuring for key maintenance staff, Dayton",1,2326.73,2326.73,,,6400,2.7
+INV-09936,2026-10-28,SummitStar Transportation,"Inbound shipping, Tulsa, OK to Dayton, zinc fasteners",1,6063.87,6063.87,,,5300,2.3
+INV-09484,2026-10-06,Crestline Mediaworks,"Branded aluminum water bottles, Akron, Plant Wellness event, PO AKWELL22",1,223.04,223.04,,,6700,2.11
+INV-09534,2026-10-09,Harborline Freight Group,"Dayton plant: air freight, express ship, NovaLite relays, customer RGA 931244",1,1525.96,1525.96,,,6100,2.4
+INV-09868,2026-10-24,Northstar Hardware Group,"Dell Optiplex Docking Station, Akron, Quality Team",9,586.51,5278.59,,,6800,A.1
+INV-09954,2026-10-29,Blue Valley Industrial Solutions,"Patriot Pallet Jack HD55, Akron Shipping Line Installation",3,3796.80,11390.40,,,6200,A.1
+INV-09398,2026-10-01,OneCrest Risk Solutions,"Toolbox Fire Insurance, Dayton Prototype Bay, The Hartford, Policy #TF22181",1,2624.96,2624.96,2026-11-01,2027-10-31,6650,4.2
+INV-09545,2026-10-09,BlueRidge Showworks,Halden Components listing - Akron Facilities Solutions Symposium,1,1708.42,1708.42,,,6700,5.1
+INV-09877,2026-10-25,Vector Reliability Partners,"Diagnosed and refilled hydraulic unit, press 3A, Dayton",1,28096.38,28096.38,,,6200,2.5
+INV-09844,2026-10-23,Wavecrest Computing,"Lenovo USB-C Hybrid Dock, Windsor, Technical Support",8,158.40,1267.20,,,6800,A.1
+INV-09522,2026-10-08,Northstar Hardware Group,"NetApp E2860, backup replication, PO# WIN-9834, Windsor",1,59015.64,59015.64,,,1500,A.1
+INV-09971,2026-10-30,Sterling Ridge Insurance Group,"Environmental liability, WIP area, Windsor, QBE Insurance",1,56273.10,56273.10,2026-11-01,2027-10-31,1400,4.1
+INV-09926,2026-10-27,Everwell Commercial Coverage,"Liability premium, guest/visitors, Dayton R&D Center, Ref: RDC-LIA-15",1,1008.49,1008.49,2026-10-01,2026-10-31,6650,2.10
+INV-09657,2026-10-14,Meridian Advisory Partners,"Supplier consolidation cost analysis, Halden-Dayton, NextPath Consulting",1,74165.76,74165.76,,,6400,2.7
+INV-09721,2026-10-17,MapleBridge Platforms,"SketchUp Pro seat, Akron, Facility Layout Design",1,6132.36,6132.36,2026-11-01,2027-10-31,6300,4.2
+INV-09611,2026-10-12,LogiSys Solutions,"Intercom SaaS subscription, Windsor Plant user engagement",1,2204.91,2204.91,2026-10-01,2026-10-31,6300,2.6
+INV-09608,2026-10-12,Federal Western Mutual,"Marine cargo ins., Dayton ocean Exports, PO OC-0092",1,2384.61,2384.61,2026-10-01,2026-10-31,6650,2.10
+INV-09568,2026-10-10,OmniMetro Utility Group,"Industrial process gas line, Akron Finishing",1,1063.76,1063.76,,,6600,2.9
+INV-09612,2026-10-12,Evergreen Transit Partners,"Duty patch cords, Windsor import PO 8084",1,289.94,289.94,,,5300,A.2
+INV-09412,2026-10-02,OmniMetro Utility Group,"Water utility, Windsor South Gatehouse, ref 158823",1,16333.34,16333.34,,,6600,2.9
+INV-09725,2026-10-17,Cascade Utility Solutions,"Wireless Internet, Dayton Loading Docks, Access Point #11",1,736.73,736.73,,,6600,2.9
+INV-09934,2026-10-28,UrbanWave Resources,"AT&T Telephone Line, Akron Remote Office",1,150.71,150.71,,,6600,2.9
+INV-09424,2026-10-02,RiverNorth Utility Group,"Akron compressed natural gas, distribution line 4",1,1695.57,1695.57,,,6600,2.9
+INV-09986,2026-10-31,Red Oak Carriers,"Akron to Baxter Tools: shipping, Outbound 3-pallets, torque sensors",1,4299.97,4299.97,,,6100,2.4
+INV-09733,2026-10-17,NovaDesk Supply Group,"LaserJet Pro Black Toner, Windsor Purchasing Printer, #PCH-229",37,43.07,1593.59,,,6800,2.12
+INV-09761,2026-10-19,Evergreen Industrial Solutions,"Akron - 24"" intake fan belt, for Larry Strickland's team",24,22.41,537.84,,,6200,2.5
+INV-09818,2026-10-22,GrowthGrid Software,"Revit LT BIM software, Akron, Facilities Engineering",1,9930.46,9930.46,2026-11-01,2027-10-31,6300,4.2
+INV-09543,2026-10-09,Blue Horizon Freightways,"Customer RMA: return inbound, FPGA calibrators, Akron dock",1,4832.73,4832.73,,,6100,2.4
+INV-09911,2026-10-26,Summit Interiors & Supply,"Scotch Magic Tape, Akron R&D Lab, Svc #C497",59,9.76,575.84,,,6800,2.12
+INV-09450,2026-10-04,Summit Customs Services,"Brokerage - industrial sensors, Akron, US/Canadian border entry",1,5666.10,5666.10,,,5300,A.2
+INV-09770,2026-10-19,Vertex Maintenance Systems,"Site engineering and supports for new Hurco VMX60Ti Mill, Dayton plant",1,2740.70,2740.70,,,1500,3.3
+INV-09994,2026-10-31,Northern Gate Underwriters,"Equipment Theft Prem, Windsor CNC Shop, Hartford #ET-CNC-2211",1,1857.78,1857.78,2026-11-01,2027-10-31,6650,4.2
+INV-09594,2026-10-12,Vector Strategy Consultants,"Kaizen event facilitation, Windsor assembly line 3",1,23049.77,23049.77,,,6400,2.7
+INV-09979,2026-10-30,Blue Cobalt Assurance,"Dayton ERISA Bond, premium for retirement plan trustees",1,11125.21,11125.21,2026-11-01,2027-10-31,6650,4.2
+INV-09798,2026-10-21,Blue Valley Industrial Solutions,"Mitutoyo 500-196-30 AOS Digital Caliper, Dayton Offsite QA",1,1425.81,1425.81,,,6200,A.1
+INV-09762,2026-10-19,Pioneer Motion Technologies,"Milwaukee 48-22-0225 Compact Hacksaw, Windsor Support Shop",20,548.65,10973.00,,,6200,A.1
+INV-09912,2026-10-26,Unity Professional Advancement,"Compressed Gas Cylinder Safety Course, PO 50218, Windsor",1,659.53,659.53,,,6900,2.13
+INV-09918,2026-10-27,North Apex Equipment Group,"Milwaukee 2719-20 M18 Hackzall Recip Saw, Akron Maintenance Cart",7,607.44,4252.08,,,6200,A.1
+INV-09900,2026-10-26,Lanford & Molina Attorneys,"Logistics bottleneck assessment, Akron & Dayton, Blueprint Consultants",1,6815.16,6815.16,,,6400,2.7
+INV-09516,2026-10-08,BlueRidge Certification Services,"Diversity and Inclusion Awareness Module, Windsor HR",1,3016.04,3016.04,,,6900,2.13
+INV-09562,2026-10-10,Harvest Table Group,"Client entertainment, Holiday gathering for West Coast representatives, Dayton (2 attendees)",2,243.12,486.24,,,6500,5.3
+INV-09427,2026-10-02,Bridgeview Consulting Group,"Halden-001: Strategic HR partnership renewal session, all sites",1,34596.12,34596.12,,,6400,2.7
+INV-09811,2026-10-21,Parallel Parcel Express,"Customer return, Model QZ7 chassis, via FedEx Ground, Akron office",1,1928.22,1928.22,,,6100,2.4
+INV-09963,2026-10-29,Summit Interiors & Supply,"Safco Medina Laminate Desk, Right Return, Windsor accounting",2,168.65,337.30,,,6800,A.1
+INV-09729,2026-10-17,Maple Grove Stays,"Dayton Marriot, L. Davis, conference stay, PO 60048",1,825.85,825.85,,,6500,2.8
+INV-09622,2026-10-13,Urban Edge Media,"E-newsletter sponsorship, Akron Chamber, 'Job Growth' feature",1,6783.36,6783.36,,,6700,2.11
+INV-09755,2026-10-18,Global Office Partners,"Universal Brand 3x5 Index Cards, Dayton, Test Lab",10,4.75,47.50,,,6800,2.12
+INV-09586,2026-10-11,Wavecrest Computing,"Lenovo ThinkPad P14s workstation laptop, Windsor program ramp-up",2,3300.12,6600.24,,,6800,A.1
+INV-09873,2026-10-25,Pinnacle Office Resources,"Xerox Premium Multipurpose Copy Paper 8.5x11, Dayton print room Restock",11,5.76,63.36,,,6800,2.12
+INV-09432,2026-10-03,Summit Utility Alliance,"Sanitary discharge service, Dayton, pump house",1,3574.33,3574.33,,,6600,2.9
+INV-09999,2026-10-31,Wavecrest Computing,"Lenovo ThinkSystem SR655, EMC backup cluster, Akron facility",2,11187.42,22374.84,,,1500,A.1
+INV-09967,2026-10-30,ArdentWave Technologies,"Google Cloud Platform, VM Hosting, Akron Production",1,209.06,209.06,2026-10-01,2026-10-31,6300,2.6

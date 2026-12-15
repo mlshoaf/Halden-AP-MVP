@@ -29,7 +29,9 @@ Expect a server and schema PASS including rejection of an empty batch, then prev
 
 Open the [home page](http://127.0.0.1:8000/) and confirm the CSV drop area is visible immediately. Try **Preview sample data**, then **Change file** and drag in a CSV. The API docs link should still open Swagger UI. With no key configured, a valid preview must leave **Run coding** disabled.
 
-For a completed job, open **Recent jobs** and download its CSV. Filter `requires_review` to True. Within those rows, the counts for `decided`, `abstained`, `input_invalid` and `error` should match the four review subtotals. The remaining rows should match **No review needed**.
+For a completed job, download the CSV from **Recent jobs**. Count `decided` lines separately for `requires_review` False and True. Then count `abstained`, `input_invalid` and `error`. The five rows on screen should sum to the file length and 100%. During processing, the table includes a pending row.
+
+To check the [October sample](examples/october-2026-100.csv), start `python run.py --history-before 2026-10-01`. Verify the cutoff appears in preview along with 100 valid lines, zero invalid and two ignored historical fields. The default suite checks the order, inputs and posted labels against the locked benchmark.
 
 ## 3. Optional live checks with charges
 

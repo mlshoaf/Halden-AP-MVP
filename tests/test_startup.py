@@ -111,6 +111,23 @@ def test_serve_receives_key_once_without_writing_it_to_environment(prompt, monke
     prompt.assert_called_once()
 
 
+def test_manual_history_cutoff_survives_bootstrap(prompt, monkeypatch):
+    def launch(app, **kwargs):
+        with TestClient(app) as client:
+            assert client.get("/health").json()["history_before"] == "2026-10-01"
+            assert app.state.review_service.history_before.isoformat() == "2026-10-01"
+
+    def bootstrap(command, **kwargs):
+        assert command[2:4] == ["serve", "--no-bootstrap"]
+        return run.main(command[2:])
+
+    monkeypatch.setattr(run, "environment_python", lambda: sys.executable)
+    monkeypatch.setattr(subprocess, "call", bootstrap)
+    monkeypatch.setattr("uvicorn.run", launch)
+    assert run.main(["--history-before", "2026-10-01"]) == 0
+    prompt.assert_called_once()
+
+
 def test_non_serving_commands_are_dispatched_directly(prompt, monkeypatch):
     call = Mock(return_value=0)
     monkeypatch.setattr(subprocess, "call", call)
